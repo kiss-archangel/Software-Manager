@@ -1826,14 +1826,10 @@ function Start-SMSoftwareManagerUI {
     $ui.BtnProfileDelete.Add_Click({
         if (-not $app.SelectedProfile) { return }
         $p = $app.SelectedProfile
-        if (-not $p.isUserOwned) {
-            & $showNotify 'Вбудований профіль із репозиторію не можна видалити з цієї папки (ви можете створити або редагувати його власну копію).' 'Warning'
-            return
-        }
-        & $showModal -Title 'Видалення профілю' -Elements @((& $makeText "Видалити користувацький профіль «$($p.name)»?" 13 'TextPrimary' 'Normal' 0)) -ConfirmText 'Видалити' -Context @{ Profile = $p } -OnConfirm {
+        & $showModal -Title 'Видалення профілю' -Elements @((& $makeText "Видалити профіль «$($p.name)»?" 13 'TextPrimary' 'Normal' 0)) -ConfirmText 'Видалити' -Context @{ Profile = $p } -OnConfirm {
             param($Ctx)
             $prof = $Ctx.Profile
-            [void](Remove-SMProfile -ProfileId $prof.id -DataRoot $app.DataRoot)
+            [void](Remove-SMProfile -ProfileId $prof.id -BundledProfilesDir $app.BundledProfilesDir -DataRoot $app.DataRoot)
             & $refreshProfilesList
             & $showNotify "Профіль «$($prof.name)» видалено." 'Info'
         }

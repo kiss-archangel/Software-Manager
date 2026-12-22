@@ -1,4 +1,4 @@
-﻿# Profiles\Profiles.ps1 — профілі програм, порівняння та відновлення після перевстановлення Windows
+# Profiles\Profiles.ps1 — профілі програм, порівняння та відновлення після перевстановлення Windows
 
 function Test-SMProfileObject {
     param([Parameter(Mandatory = $true)]$Profile)
@@ -17,12 +17,61 @@ function Test-SMProfileObject {
     }
 }
 
+function Get-SMDeletedProfilesPath {
+    param([string]$DataRoot = (Get-SMDataRoot))
+    $dir = Join-Path $DataRoot 'profiles'
+    if (-not (Test-Path -LiteralPath $dir)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+    return (Join-Path $dir '.deleted-profiles.json')
+}
+
+function Get-SMDeletedProfileIds {
+    param([string]$DataRoot = (Get-SMDataRoot))
+    $path = Get-SMDeletedProfilesPath -DataRoot $DataRoot
+    if (-not (Test-Path -LiteralPath $path)) { return ,@() }
+    try {
+        $raw = Read-SMJsonFile -Path $path
+        $ids = @($raw | ForEach-Object { ([string]$_).ToLowerInvariant() } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
+        return ,$ids
+    } catch {
+        return ,@()
+    }
+}
+
+function Add-SMDeletedProfileId {
+    param(
+        [Parameter(Mandatory = $true)][string]$ProfileId,
+        [string]$DataRoot = (Get-SMDataRoot)
+    )
+    $key = $ProfileId.Trim().ToLowerInvariant()
+    if ([string]::IsNullOrWhiteSpace($key)) { return }
+    $current = @(Get-SMDeletedProfileIds -DataRoot $DataRoot)
+    if ($current -notcontains $key) {
+        $current += $key
+        Write-SMJsonFile -Path (Get-SMDeletedProfilesPath -DataRoot $DataRoot) -Data @($current) -Depth 4
+    }
+}
+
+function Remove-SMDeletedProfileId {
+    param(
+        [Parameter(Mandatory = $true)][string]$ProfileId,
+        [string]$DataRoot = (Get-SMDataRoot)
+    )
+    $key = $ProfileId.Trim().ToLowerInvariant()
+    $path = Get-SMDeletedProfilesPath -DataRoot $DataRoot
+    if (-not (Test-Path -LiteralPath $path)) { return }
+    $current = @(Get-SMDeletedProfileIds -DataRoot $DataRoot | Where-Object { $_ -ne $key })
+    Write-SMJsonFile -Path $path -Data @($current) -Depth 4
+}
+
 function Load-SMProfiles {
     param(
         [Parameter(Mandatory = $true)][string]$BundledProfilesDir,
         [string]$DataRoot = (Get-SMDataRoot)
     )
     $userProfilesDir = Join-Path $DataRoot 'profiles'
+    $deletedIds = @(Get-SMDeletedProfileIds -DataRoot $DataRoot)
     $map = @{}
 
     foreach ($sourceInfo in @(
@@ -31,10 +80,13 @@ function Load-SMProfiles {
     )) {
         if (-not (Test-Path -LiteralPath $sourceInfo.Dir)) { continue }
         foreach ($file in (Get-ChildItem -LiteralPath $sourceInfo.Dir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+            if ($file.Name.StartsWith('.')) { continue }
             try {
                 $raw = Read-SMJsonFile -Path $file.FullName
                 $val = Test-SMProfileObject -Profile $raw
                 if (-not $val.IsValid) { continue }
+                $idKey = ([string]$raw.id).ToLowerInvariant()
+                if (-not $sourceInfo.IsUser -and ($deletedIds -contains $idKey)) { continue }
                 $progIds = @($raw.programIds | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
                 $obj = [PSCustomObject]@{
                     id          = [string]$raw.id
@@ -47,7 +99,7 @@ function Load-SMProfiles {
                     filePath    = $file.FullName
                     isUserOwned = $sourceInfo.IsUser
                 }
-                $map[$obj.id.ToLowerInvariant()] = $obj
+                $map[$idKey] = $obj
             } catch { }
         }
     }
@@ -84,6 +136,7 @@ function Save-SMProfile {
     }
 
     Write-SMJsonFile -Path $filePath -Data $payload -Depth 8
+    Remove-SMDeletedProfileId -ProfileId $safeId -DataRoot $DataRoot
     return $filePath
 }
 
@@ -118,15 +171,32 @@ function New-SMProfile {
 function Remove-SMProfile {
     param(
         [Parameter(Mandatory = $true)][string]$ProfileId,
+        [string]$BundledProfilesDir = '',
         [string]$DataRoot = (Get-SMDataRoot)
     )
     $safeId = Get-SMSafeFileName -Name $ProfileId.ToLowerInvariant()
-    $path = Join-Path (Join-Path $DataRoot 'profiles') "$safeId.json"
-    if (Test-Path -LiteralPath $path) {
-        Remove-Item -LiteralPath $path -Force
-        return $true
+    $removed = $false
+
+    $userPath = Join-Path (Join-Path $DataRoot 'profiles') "$safeId.json"
+    if (Test-Path -LiteralPath $userPath) {
+        Remove-Item -LiteralPath $userPath -Force
+        $removed = $true
     }
-    return $false
+
+    if (-not [string]::IsNullOrWhiteSpace($BundledProfilesDir) -and (Test-Path -LiteralPath $BundledProfilesDir)) {
+        $bundledPath = Join-Path $BundledProfilesDir "$safeId.json"
+        if (Test-Path -LiteralPath $bundledPath) {
+            try {
+                Remove-Item -LiteralPath $bundledPath -Force -ErrorAction SilentlyContinue
+            } catch { }
+            Add-SMDeletedProfileId -ProfileId $safeId -DataRoot $DataRoot
+            $removed = $true
+        }
+    }
+
+    # Додатково ховаємо вбудований профіль із таким самим ID, навіть якщо BundledProfilesDir оновиться з GitHub
+    Add-SMDeletedProfileId -ProfileId $safeId -DataRoot $DataRoot
+    return $true
 }
 
 function Import-SMProfileFromFile {

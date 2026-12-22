@@ -1,4 +1,4 @@
-﻿# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
+# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $here
@@ -201,7 +201,12 @@ Describe 'Profiles, Recovery, Logging, DPAPI Token & Backups' {
     $tmpRoot = Join-Path $env:TEMP "sm-integration-$([guid]::NewGuid().ToString('N'))"
     Initialize-SMDirectories -DataRoot $tmpRoot | Out-Null
 
-    It 'Creates, exports, imports, and deletes a user profile' {
+    It 'Creates, exports, imports, and deletes both user and bundled profiles' {
+        $fakeBundled = Join-Path $tmpRoot 'bundled-profiles'
+        New-Item -ItemType Directory -Path $fakeBundled -Force | Out-Null
+        $bundledJson = Join-Path $fakeBundled 'essential.json'
+        Write-SMJsonFile -Path $bundledJson -Data ([ordered]@{ schemaVersion = 1; id = 'essential'; name = 'Essential'; description = 'd'; defaultMode = 'Silent'; programIds = @('7zip') })
+
         $p = New-SMProfile -Name 'QA Profile' -Description 'Test desc' -ProgramIds @('7zip', 'git') -DefaultMode 'Silent' -DataRoot $tmpRoot
         $p.id | Should Be 'qa-profile'
         $exportPath = Join-Path $tmpRoot 'qa-export.json'
@@ -210,6 +215,11 @@ Describe 'Profiles, Recovery, Logging, DPAPI Token & Backups' {
         (Remove-SMProfile -ProfileId $p.id -DataRoot $tmpRoot) | Should Be $true
         $imp = Import-SMProfileFromFile -SourcePath $exportPath -DataRoot $tmpRoot
         $imp.Name | Should Be 'QA Profile'
+
+        # Delete a bundled profile and verify it stays hidden on reload
+        (Remove-SMProfile -ProfileId 'essential' -BundledProfilesDir $fakeBundled -DataRoot $tmpRoot) | Should Be $true
+        $afterDel = Load-SMProfiles -BundledProfilesDir $fakeBundled -DataRoot $tmpRoot
+        @($afterDel | Where-Object { $_.id -eq 'essential' }).Count | Should Be 0
     }
 
     It 'Persists and resumes recovery session state' {

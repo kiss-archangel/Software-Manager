@@ -1,4 +1,4 @@
-﻿# Settings\Settings.ps1 — налаштування, резервні копії, DPAPI/Credential Manager і GitHub-синхронізація
+# Settings\Settings.ps1 — налаштування, резервні копії, DPAPI/Credential Manager і GitHub-синхронізація
 
 function Get-SMUserSettingsPath {
     param([string]$DataRoot = (Get-SMDataRoot))
@@ -307,6 +307,7 @@ function New-SMConfigBackup {
     $userProfiles = @()
     if (Test-Path -LiteralPath $profilesDir) {
         foreach ($f in (Get-ChildItem -LiteralPath $profilesDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+            if ($f.Name.StartsWith('.')) { continue }
             try {
                 $userProfiles += (Read-SMJsonFile -Path $f.FullName)
             } catch { }

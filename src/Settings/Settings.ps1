@@ -1,4 +1,4 @@
-﻿# Settings\Settings.ps1 — налаштування, резервні копії, DPAPI/Credential Manager і GitHub-синхронізація
+# Settings\Settings.ps1 — налаштування, резервні копії, DPAPI/Credential Manager і GitHub-синхронізація
 
 function Get-SMUserSettingsPath {
     param([string]$DataRoot = (Get-SMDataRoot))
@@ -397,8 +397,9 @@ function Invoke-SMGitHubRequest {
     )
     Ensure-SMTls12
     $headers = @{
-        'User-Agent' = 'SoftwareManager-PowerShell/1.0'
-        'Accept'     = 'application/vnd.github+json'
+        'User-Agent'           = 'SoftwareManager-PowerShell/1.0'
+        'Accept'               = 'application/vnd.github+json'
+        'X-GitHub-Api-Version' = '2022-11-28'
     }
     if (-not [string]::IsNullOrWhiteSpace($Token)) {
         $headers['Authorization'] = "Bearer $Token"
@@ -415,7 +416,46 @@ function Invoke-SMGitHubRequest {
         $params['Body'] = [System.Text.Encoding]::UTF8.GetBytes($Body)
         $params['ContentType'] = 'application/json; charset=utf-8'
     }
-    return (Invoke-WebRequest @params)
+    try {
+        return (Invoke-WebRequest @params)
+    } catch {
+        $statusCode = 0
+        $ghMessage = ''
+        $resp = $_.Exception.Response
+        if ($resp) {
+            try { $statusCode = [int]$resp.StatusCode } catch { }
+            try {
+                $stream = $resp.GetResponseStream()
+                if ($stream) {
+                    $sr = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
+                    $errBody = $sr.ReadToEnd()
+                    $sr.Close()
+                    if (-not [string]::IsNullOrWhiteSpace($errBody)) {
+                        try {
+                            $errObj = $errBody | ConvertFrom-Json
+                            if ($errObj.message) { $ghMessage = [string]$errObj.message }
+                        } catch {
+                            $ghMessage = $errBody.Trim()
+                        }
+                    }
+                }
+            } catch { }
+        }
+        $hint = switch ($statusCode) {
+            401 { 'Токен недійсний або відкликаний. Згенеруйте новий PAT і збережіть його у DPAPI.' }
+            403 { 'Недостатньо прав. Для Fine-grained PAT увімкніть доступ до репозиторію та Repository permissions → Contents: Read and write (для Classic PAT — scope "repo").' }
+            404 { 'Файл, гілку або репозиторій не знайдено (перевірте Owner/Repo/Branch та доступ токена).' }
+            409 { 'Конфлікт версії файлу на GitHub. Спробуйте повторити запит.' }
+            default { '' }
+        }
+        $parts = @()
+        if ($statusCode -gt 0) { $parts += "HTTP $statusCode" }
+        if ($ghMessage) { $parts += $ghMessage } else { $parts += $_.Exception.Message }
+        if ($hint) { $parts += $hint }
+        $ex = New-Object System.Exception(($parts -join ' — '))
+        $ex.Data['StatusCode'] = $statusCode
+        throw $ex
+    }
 }
 
 function Get-SMGitHubProfileList {
@@ -481,11 +521,14 @@ function Push-SMGitHubProfile {
     $apiUrl = "https://api.github.com/repos/$Owner/$Repo/contents/$cleanPath"
     $existingSha = ''
     try {
-        $getResp = Invoke-SMGitHubRequest -Url "$apiUrl`?ref=$Branch" -Token $Token
+        $getResp = Invoke-SMGitHubRequest -Url "${apiUrl}?ref=$Branch" -Token $Token
         $existing = $getResp.Content | ConvertFrom-Json
         $existingSha = [string]$existing.sha
     } catch {
-        # Файл ще не існує — створюємо новий
+        # Ігноруємо лише 404 (новий файл); помилки доступу 401/403 пробрасуємо одразу
+        if ($_.Exception.Data -and $_.Exception.Data['StatusCode'] -ne 404) {
+            throw
+        }
     }
 
     $json = $Profile | ConvertTo-Json -Depth 12
@@ -526,7 +569,11 @@ function Push-SMGitHubSettings {
         $getResp = Invoke-SMGitHubRequest -Url "${apiUrl}?ref=$Branch" -Token $Token
         $existing = $getResp.Content | ConvertFrom-Json
         $existingSha = [string]$existing.sha
-    } catch { }
+    } catch {
+        if ($_.Exception.Data -and $_.Exception.Data['StatusCode'] -ne 404) {
+            throw
+        }
+    }
 
     $safeSettings = Remove-SMSecretsFromSettings -Settings (ConvertTo-SMHashtable -Object $Settings)
     $safeSettings['navigation'] = Normalize-SMNavigation -Navigation $safeSettings['navigation']

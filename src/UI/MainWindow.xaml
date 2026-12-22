@@ -932,8 +932,9 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <WrapPanel VerticalAlignment="Center">
-                                        <TextBox x:Name="TxtCatalogSearch" Style="{StaticResource InputBox}" Width="260" Margin="0,0,10,4" ToolTip="Пошук за назвою, видавцем, WinGet ID або аліасом"/>
-                                        <StackPanel x:Name="CategoryPillsPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                        <TextBox x:Name="TxtCatalogSearch" Style="{StaticResource InputBox}" Width="240" Margin="0,0,10,4" ToolTip="Пошук за назвою, видавцем, WinGet ID або аліасом"/>
+                                        <WrapPanel x:Name="CategoryPillsPanel" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                        <Button x:Name="BtnCatalogManageCategories" Content="Категорії" Style="{StaticResource BtnSecondary}" Padding="10,5" FontSize="11" Margin="0,0,8,4" ToolTip="Редагувати, перейменовувати, приховувати та видаляти категорії каталогу"/>
                                     </WrapPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <ComboBox x:Name="CmbCatalogInstallMode" Width="125" Margin="0,0,8,4">

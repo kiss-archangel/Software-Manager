@@ -156,6 +156,72 @@ function Get-SMCatalogCategories {
     return $cats
 }
 
+function Normalize-SMCatalogCategories {
+    param(
+        $SavedCategories,
+        [object[]]$Catalog = @()
+    )
+    $byId = @{}
+    $idx = 0
+    foreach ($item in @($SavedCategories)) {
+        if ($null -eq $item) { continue }
+        $id = ''
+        $label = ''
+        $vis = $true
+        $ord = $idx
+        $del = $false
+        if ($item -is [hashtable]) {
+            if ($item.ContainsKey('id')) { $id = [string]$item['id'] }
+            if ($item.ContainsKey('label')) { $label = [string]$item['label'] }
+            if ($item.ContainsKey('visible') -and $null -ne $item['visible']) { $vis = [bool]$item['visible'] }
+            if ($item.ContainsKey('order') -and $null -ne $item['order']) { $ord = [int]$item['order'] }
+            if ($item.ContainsKey('deleted') -and $null -ne $item['deleted']) { $del = [bool]$item['deleted'] }
+        } else {
+            if ($item.PSObject.Properties['id']) { $id = [string]$item.id }
+            if ($item.PSObject.Properties['label']) { $label = [string]$item.label }
+            if ($item.PSObject.Properties['visible'] -and $null -ne $item.visible) { $vis = [bool]$item.visible }
+            if ($item.PSObject.Properties['order'] -and $null -ne $item.order) { $ord = [int]$item.order }
+            if ($item.PSObject.Properties['deleted'] -and $null -ne $item.deleted) { $del = [bool]$item.deleted }
+        }
+        if (-not [string]::IsNullOrWhiteSpace($id)) {
+            $key = $id.Trim().ToLowerInvariant()
+            $byId[$key] = [PSCustomObject]@{
+                id      = $id.Trim()
+                label   = if (-not [string]::IsNullOrWhiteSpace($label)) { $label.Trim() } else { $id.Trim() }
+                visible = $vis
+                order   = $ord
+                deleted = $del
+            }
+        }
+        $idx++
+    }
+
+    $nextOrder = if ($byId.Count -gt 0) {
+        [int](($byId.Values | Measure-Object -Property order -Maximum).Maximum) + 1
+    } else {
+        0
+    }
+    foreach ($catName in @(Get-SMCatalogCategories -Catalog $Catalog)) {
+        $key = ([string]$catName).Trim().ToLowerInvariant()
+        if (-not $byId.ContainsKey($key)) {
+            $byId[$key] = [PSCustomObject]@{
+                id      = [string]$catName
+                label   = [string]$catName
+                visible = $true
+                order   = $nextOrder
+                deleted = $false
+            }
+            $nextOrder++
+        }
+    }
+
+    $sorted = @($byId.Values | Sort-Object order, id)
+    for ($i = 0; $i -lt $sorted.Count; $i++) {
+        $sorted[$i].order = $i
+    }
+    return $sorted
+}
+
 function Get-SMCatalogEntryById {
     param(
         [object[]]$Catalog,

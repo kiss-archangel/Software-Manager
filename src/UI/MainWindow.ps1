@@ -37,6 +37,8 @@ function Start-SMSoftwareManagerUI {
         CatalogVersions     = (Load-SMCatalogVersionCache -DataRoot $dataRoot)
         NavEditMain         = @()
         NavEditSub          = @()
+        CatEditItems        = @()
+        SelectedCategoryId  = 'All'
         Downloads           = (New-Object System.Collections.ObjectModel.ObservableCollection[object])
         CatalogRows         = (New-Object System.Collections.ObjectModel.ObservableCollection[object])
         InstalledRows       = (New-Object System.Collections.ObjectModel.ObservableCollection[object])
@@ -84,7 +86,7 @@ function Start-SMSoftwareManagerUI {
         'TxtSafetyMode',
         'BtnQuickScan','BtnQuickCheckUpdates','BtnQuickRestore','BtnQuickOpenCatalog','BtnQuickOpenDownloads',
         'BtnHomeOpenLog','HomeRecentLogsList','TxtHomeNoLogs',
-        'TxtCatalogSearch','CategoryPillsPanel','CmbCatalogCategory','CmbCatalogSource','CmbCatalogInstaller','ChkCatalogSilentOnly','BtnCatalogAddCustom',
+        'TxtCatalogSearch','CategoryPillsPanel','BtnCatalogManageCategories','CmbCatalogCategory','CmbCatalogSource','CmbCatalogInstaller','ChkCatalogSilentOnly','BtnCatalogAddCustom',
         'BtnCatalogCheckVersions','BtnCatalogSelectAll','BtnCatalogClearSel','CmbCatalogInstallMode','ChkCatalogSkipInstalled','TxtCatalogCount',
         'BtnCatalogOpenSite','BtnCatalogDownload','BtnCatalogInstall','BtnCatalogUninstall','GridCatalog',
         'InspectorTitle','InspectorArch','InspectorDesc','InspectorInstalledVer','InspectorLatestVer','InspectorWinGetId','InspectorPublisher','InspectorSource','InspectorSilent','InspectorArgs','InspectorAdmin','BtnInspectorInstall','BtnInspectorUninstall','BtnInspectorRemoveFromCatalog',
@@ -512,14 +514,30 @@ function Start-SMSoftwareManagerUI {
         $ui.BtnInspectorRemoveFromCatalog.Visibility = 'Visible'
     }
 
+    $getCategoryLabelMap = {
+        $cats = Normalize-SMCatalogCategories -SavedCategories $app.Settings.catalogCategories -Catalog $app.Catalog
+        $map = @{}
+        foreach ($c in @($cats)) {
+            $map[([string]$c.id).ToLowerInvariant()] = [string]$c.label
+        }
+        return $map
+    }
+
     $refreshCatalogGrid = {
         $q = if ($ui.TxtCatalogSearch.Text) { $ui.TxtCatalogSearch.Text } else { '' }
-        $catSel = if ($ui.CmbCatalogCategory.SelectedItem) { [string]$ui.CmbCatalogCategory.SelectedItem } else { 'All' }
+        $catSel = if ($ui.CmbCatalogCategory.SelectedItem -and $ui.CmbCatalogCategory.SelectedItem.Tag) {
+            [string]$ui.CmbCatalogCategory.SelectedItem.Tag
+        } elseif ($app.SelectedCategoryId) {
+            [string]$app.SelectedCategoryId
+        } else {
+            'All'
+        }
         $srcSel = if ($ui.CmbCatalogSource.SelectedItem) { [string]$ui.CmbCatalogSource.SelectedItem } else { 'All' }
         $instSel = if ($ui.CmbCatalogInstaller.SelectedItem) { [string]$ui.CmbCatalogInstaller.SelectedItem } else { 'All' }
         $silentOnly = ($ui.ChkCatalogSilentOnly.IsChecked -eq $true)
 
         $filtered = Search-SMCatalog -Catalog $app.Catalog -Query $q -Category $catSel -SourceType $srcSel -InstallerType $instSel -SilentOnly:$silentOnly
+        $catLabels = & $getCategoryLabelMap
 
         $app.CatalogRows.Clear()
         $successBg = $window.FindResource('SuccessSoftBrush')
@@ -576,12 +594,15 @@ function Start-SMSoftwareManagerUI {
                 $badgeFg = $successFg
             }
 
+            $catKey = ([string]$item.category).ToLowerInvariant()
+            $catDisplay = if ($catLabels.ContainsKey($catKey)) { $catLabels[$catKey] } else { [string]$item.category }
             $srcBadge = if ($item.wingetId) { $item.wingetId } elseif ($item.sourceType -eq 'portable_zip') { 'Portable ZIP' } elseif ($item.sourceType -eq 'direct') { 'Direct URL' } else { 'Офіційний сайт' }
             $app.CatalogRows.Add([PSCustomObject]@{
                 IsSelected       = $false
                 CatalogId        = $item.id
                 Name             = $item.name
-                Category         = $item.category
+                Category         = $catDisplay
+                CategoryId       = $item.category
                 Publisher        = $item.publisher
                 SourceBadge      = $srcBadge
                 InstallerType    = $item.installerType.ToUpperInvariant()
@@ -602,30 +623,50 @@ function Start-SMSoftwareManagerUI {
     }
 
     $populateCatalogFilters = {
-        $ui.CmbCatalogCategory.Items.Clear()
-        [void]$ui.CmbCatalogCategory.Items.Add('All')
-        $catsRaw = Get-SMCatalogCategories -Catalog $app.Catalog
-        $cats = @($catsRaw | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-        foreach ($c in $cats) {
-            [void]$ui.CmbCatalogCategory.Items.Add($c)
-        }
-        $ui.CmbCatalogCategory.SelectedIndex = 0
+        $allCats = @(Normalize-SMCatalogCategories -SavedCategories $app.Settings.catalogCategories -Catalog $app.Catalog)
+        $app.Settings.catalogCategories = $allCats
+        $activeCats = @($allCats | Where-Object { -not $_.deleted } | Sort-Object order)
 
-        # Populate tenonUI category pill toggles
+        $prevCatId = if ($app.SelectedCategoryId) { [string]$app.SelectedCategoryId } else { 'All' }
+        if ($prevCatId -ne 'All' -and (@($activeCats | Where-Object { $_.id -eq $prevCatId }).Count -eq 0)) {
+            $prevCatId = 'All'
+        }
+        $app.SelectedCategoryId = $prevCatId
+
+        $ui.CmbCatalogCategory.Items.Clear()
+        $allItem = New-Object System.Windows.Controls.ComboBoxItem
+        $allItem.Content = 'Усі'
+        $allItem.Tag = 'All'
+        [void]$ui.CmbCatalogCategory.Items.Add($allItem)
+        $selItemObj = $allItem
+        foreach ($c in $activeCats) {
+            $ci = New-Object System.Windows.Controls.ComboBoxItem
+            $ci.Content = [string]$c.label
+            $ci.Tag = [string]$c.id
+            [void]$ui.CmbCatalogCategory.Items.Add($ci)
+            if ($c.id -eq $prevCatId) { $selItemObj = $ci }
+        }
+        $ui.CmbCatalogCategory.SelectedItem = $selItemObj
+
+        # Populate tenonUI category pill toggles (all visible non-deleted categories!)
         $ui.CategoryPillsPanel.Children.Clear()
-        $pillCats = @('All') + @($cats | Select-Object -First 4)
         $pillStyle = $window.FindResource('CategoryPill')
-        foreach ($pc in $pillCats) {
+        $pillEntries = @([PSCustomObject]@{ id = 'All'; label = 'Усі' }) + @($activeCats | Where-Object { $_.visible })
+        foreach ($pc in $pillEntries) {
             $rb = New-Object System.Windows.Controls.RadioButton
-            $rb.Content = if ($pc -eq 'All') { 'Усі' } else { $pc }
-            $rb.Tag = $pc
+            $rb.Content = [string]$pc.label
+            $rb.Tag = [string]$pc.id
             $rb.GroupName = 'CatalogCategoryPills'
             $rb.Style = $pillStyle
-            if ($pc -eq 'All') { $rb.IsChecked = $true }
+            $rb.Margin = New-Object System.Windows.Thickness(0, 0, 4, 4)
+            if ($pc.id -eq $prevCatId) { $rb.IsChecked = $true }
             $rb.Add_Click({
                 param($s, $ev)
                 $tag = [string]$s.Tag
-                $ui.CmbCatalogCategory.SelectedItem = $tag
+                $app.SelectedCategoryId = $tag
+                foreach ($it in $ui.CmbCatalogCategory.Items) {
+                    if ([string]$it.Tag -eq $tag) { $ui.CmbCatalogCategory.SelectedItem = $it; break }
+                }
             })
             [void]$ui.CategoryPillsPanel.Children.Add($rb)
         }
@@ -1368,11 +1409,242 @@ function Start-SMSoftwareManagerUI {
     # --- Прив'язка Catalog ---
     $ui.TxtCatalogSearch.Add_TextChanged({ & $refreshCatalogGrid })
     $ui.CmbCatalogCategory.Add_SelectionChanged({
-        $curCat = if ($ui.CmbCatalogCategory.SelectedItem) { [string]$ui.CmbCatalogCategory.SelectedItem } else { 'All' }
+        $curCat = if ($ui.CmbCatalogCategory.SelectedItem -and $ui.CmbCatalogCategory.SelectedItem.Tag) { [string]$ui.CmbCatalogCategory.SelectedItem.Tag } else { 'All' }
+        $app.SelectedCategoryId = $curCat
         foreach ($child in $ui.CategoryPillsPanel.Children) {
             $child.IsChecked = ([string]$child.Tag -eq $curCat)
         }
         & $refreshCatalogGrid
+    })
+
+    # --- Управління категоріями каталогу (додавання, перейменування, приховування, порядок, видалення) ---
+    $renderCategoryEditor = {
+        param([System.Windows.Controls.StackPanel]$Container)
+        $Container.Children.Clear()
+        $items = @($app.CatEditItems | Where-Object { -not $_.deleted })
+        for ($i = 0; $i -lt $items.Count; $i++) {
+            $it = $items[$i]
+            $row = New-Object System.Windows.Controls.Border
+            $row.Background = $window.FindResource('BgCardSub')
+            $row.BorderBrush = $window.FindResource('BorderSubtle')
+            $row.BorderThickness = New-Object System.Windows.Thickness(1)
+            $row.CornerRadius = New-Object System.Windows.CornerRadius(10)
+            $row.Padding = New-Object System.Windows.Thickness(10, 6, 10, 6)
+            $row.Margin = New-Object System.Windows.Thickness(0, 0, 0, 6)
+
+            $g = New-Object System.Windows.Controls.Grid
+            $c0 = New-Object System.Windows.Controls.ColumnDefinition; $c0.Width = [System.Windows.GridLength]::Auto
+            $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
+            $c2 = New-Object System.Windows.Controls.ColumnDefinition; $c2.Width = [System.Windows.GridLength]::Auto
+            [void]$g.ColumnDefinitions.Add($c0); [void]$g.ColumnDefinitions.Add($c1); [void]$g.ColumnDefinitions.Add($c2)
+
+            $chk = New-Object System.Windows.Controls.CheckBox
+            $chk.IsChecked = [bool]$it.visible
+            $chk.Margin = New-Object System.Windows.Thickness(0, 0, 8, 0)
+            $chk.ToolTip = 'Показувати кнопку категорії вгорі каталогу'
+            $chk.Tag = $it.id
+            $chk.Add_Click({
+                param($s, $ev)
+                $cid = [string]$s.Tag
+                foreach ($x in @($app.CatEditItems)) {
+                    if ($x.id -eq $cid) { $x.visible = ($s.IsChecked -eq $true); break }
+                }
+            })
+            [System.Windows.Controls.Grid]::SetColumn($chk, 0)
+            [void]$g.Children.Add($chk)
+
+            $tb = New-Object System.Windows.Controls.TextBox
+            $tb.Text = [string]$it.label
+            $tb.Style = $window.FindResource('InputBox')
+            $tb.Margin = New-Object System.Windows.Thickness(0, 0, 8, 0)
+            $tb.ToolTip = "Код категорії: $($it.id)"
+            $tb.Tag = $it.id
+            $tb.Add_TextChanged({
+                param($s, $ev)
+                $cid = [string]$s.Tag
+                foreach ($x in @($app.CatEditItems)) {
+                    if ($x.id -eq $cid) { $x.label = $s.Text; break }
+                }
+            })
+            [System.Windows.Controls.Grid]::SetColumn($tb, 1)
+            [void]$g.Children.Add($tb)
+
+            $btns = New-Object System.Windows.Controls.StackPanel
+            $btns.Orientation = 'Horizontal'
+            $bUp = New-Object System.Windows.Controls.Button
+            $bUp.Content = '▲'; $bUp.Style = $window.FindResource('BtnSecondary')
+            $bUp.Padding = New-Object System.Windows.Thickness(8, 3, 8, 3); $bUp.FontSize = 10
+            $bUp.Margin = New-Object System.Windows.Thickness(0, 0, 4, 0)
+            $bUp.IsEnabled = ($i -gt 0)
+            $bUp.Tag = @{ Id = $it.id; Delta = -1; Container = $Container; RenderFn = $renderCategoryEditor }
+            $bUp.Add_Click({
+                param($s, $ev)
+                $m = $s.Tag
+                $act = @($app.CatEditItems | Where-Object { -not $_.deleted })
+                $idx = -1
+                for ($k = 0; $k -lt $act.Count; $k++) { if ($act[$k].id -eq $m.Id) { $idx = $k; break } }
+                $tgt = $idx + [int]$m.Delta
+                if ($idx -ge 0 -and $tgt -ge 0 -and $tgt -lt $act.Count) {
+                    $tmp = $act[$idx]; $act[$idx] = $act[$tgt]; $act[$tgt] = $tmp
+                    for ($k = 0; $k -lt $act.Count; $k++) { $act[$k].order = $k }
+                    $delItems = @($app.CatEditItems | Where-Object { $_.deleted })
+                    $app.CatEditItems = @($act) + @($delItems)
+                    & $m.RenderFn $m.Container
+                }
+            })
+
+            $bDn = New-Object System.Windows.Controls.Button
+            $bDn.Content = '▼'; $bDn.Style = $window.FindResource('BtnSecondary')
+            $bDn.Padding = New-Object System.Windows.Thickness(8, 3, 8, 3); $bDn.FontSize = 10
+            $bDn.Margin = New-Object System.Windows.Thickness(0, 0, 4, 0)
+            $bDn.IsEnabled = ($i -lt ($items.Count - 1))
+            $bDn.Tag = @{ Id = $it.id; Delta = 1; Container = $Container; RenderFn = $renderCategoryEditor }
+            $bDn.Add_Click({
+                param($s, $ev)
+                $m = $s.Tag
+                $act = @($app.CatEditItems | Where-Object { -not $_.deleted })
+                $idx = -1
+                for ($k = 0; $k -lt $act.Count; $k++) { if ($act[$k].id -eq $m.Id) { $idx = $k; break } }
+                $tgt = $idx + [int]$m.Delta
+                if ($idx -ge 0 -and $tgt -ge 0 -and $tgt -lt $act.Count) {
+                    $tmp = $act[$idx]; $act[$idx] = $act[$tgt]; $act[$tgt] = $tmp
+                    for ($k = 0; $k -lt $act.Count; $k++) { $act[$k].order = $k }
+                    $delItems = @($app.CatEditItems | Where-Object { $_.deleted })
+                    $app.CatEditItems = @($act) + @($delItems)
+                    & $m.RenderFn $m.Container
+                }
+            })
+
+            $bDel = New-Object System.Windows.Controls.Button
+            $bDel.Content = '✕'; $bDel.Style = $window.FindResource('BtnDanger')
+            $bDel.Padding = New-Object System.Windows.Thickness(8, 3, 8, 3); $bDel.FontSize = 10
+            $bDel.ToolTip = 'Видалити категорію'
+            $bDel.Tag = @{ Id = $it.id; Container = $Container; RenderFn = $renderCategoryEditor }
+            $bDel.Add_Click({
+                param($s, $ev)
+                $m = $s.Tag
+                foreach ($x in @($app.CatEditItems)) {
+                    if ($x.id -eq $m.Id) { $x.deleted = $true; $x.visible = $false; break }
+                }
+                & $m.RenderFn $m.Container
+            })
+
+            [void]$btns.Children.Add($bUp)
+            [void]$btns.Children.Add($bDn)
+            [void]$btns.Children.Add($bDel)
+            [System.Windows.Controls.Grid]::SetColumn($btns, 2)
+            [void]$g.Children.Add($btns)
+
+            $row.Child = $g
+            [void]$Container.Children.Add($row)
+        }
+    }
+
+    $ui.BtnCatalogManageCategories.Add_Click({
+        $allCats = @(Normalize-SMCatalogCategories -SavedCategories $app.Settings.catalogCategories -Catalog $app.Catalog)
+        $app.CatEditItems = @($allCats | ForEach-Object {
+            [PSCustomObject]@{ id = $_.id; label = $_.label; visible = [bool]$_.visible; order = [int]$_.order; deleted = [bool]$_.deleted }
+        })
+
+        $addGrid = New-Object System.Windows.Controls.Grid
+        $ac0 = New-Object System.Windows.Controls.ColumnDefinition; $ac0.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
+        $ac1 = New-Object System.Windows.Controls.ColumnDefinition; $ac1.Width = [System.Windows.GridLength]::Auto
+        [void]$addGrid.ColumnDefinitions.Add($ac0); [void]$addGrid.ColumnDefinitions.Add($ac1)
+        $addGrid.Margin = New-Object System.Windows.Thickness(0, 0, 0, 10)
+
+        $tbNewCat = New-Object System.Windows.Controls.TextBox
+        $tbNewCat.Style = $window.FindResource('InputBox')
+        $tbNewCat.Margin = New-Object System.Windows.Thickness(0, 0, 8, 0)
+        $tbNewCat.ToolTip = 'Назва нової категорії'
+        [System.Windows.Controls.Grid]::SetColumn($tbNewCat, 0)
+        [void]$addGrid.Children.Add($tbNewCat)
+
+        $listPanel = New-Object System.Windows.Controls.StackPanel
+        $btnAddCat = New-Object System.Windows.Controls.Button
+        $btnAddCat.Content = '+ Додати'
+        $btnAddCat.Style = $window.FindResource('BtnPrimary')
+        $btnAddCat.Tag = @{ Tb = $tbNewCat; Panel = $listPanel; RenderFn = $renderCategoryEditor }
+        $btnAddCat.Add_Click({
+            param($s, $ev)
+            $m = $s.Tag
+            $nm = $m.Tb.Text.Trim()
+            if ([string]::IsNullOrWhiteSpace($nm)) { return }
+            $existing = @($app.CatEditItems | Where-Object { ([string]$_.id).ToLowerInvariant() -eq $nm.ToLowerInvariant() } | Select-Object -First 1)
+            if ($existing) {
+                $existing.deleted = $false
+                $existing.visible = $true
+                $existing.label = $nm
+            } else {
+                $maxOrd = if (@($app.CatEditItems).Count -gt 0) { [int](($app.CatEditItems | Measure-Object -Property order -Maximum).Maximum) + 1 } else { 0 }
+                $app.CatEditItems = @($app.CatEditItems) + @([PSCustomObject]@{ id = $nm; label = $nm; visible = $true; order = $maxOrd; deleted = $false })
+            }
+            $m.Tb.Text = ''
+            & $m.RenderFn $m.Panel
+        })
+        [System.Windows.Controls.Grid]::SetColumn($btnAddCat, 1)
+        [void]$addGrid.Children.Add($btnAddCat)
+
+        $chkHideApps = New-Object System.Windows.Controls.CheckBox
+        $chkHideApps.Content = 'Також прибрати з каталогу програми всередині видалених категорій (не видаляє з ПК)'
+        $chkHideApps.Margin = New-Object System.Windows.Thickness(0, 8, 0, 6)
+
+        $btnResetCats = New-Object System.Windows.Controls.Button
+        $btnResetCats.Content = 'Скинути категорії до стандартних'
+        $btnResetCats.Style = $window.FindResource('BtnSecondary')
+        $btnResetCats.HorizontalAlignment = 'Left'
+        $btnResetCats.Tag = @{ Panel = $listPanel; RenderFn = $renderCategoryEditor }
+        $btnResetCats.Add_Click({
+            param($s, $ev)
+            $m = $s.Tag
+            $defs = @(Normalize-SMCatalogCategories -SavedCategories @() -Catalog $app.Catalog)
+            $app.CatEditItems = @($defs | ForEach-Object {
+                [PSCustomObject]@{ id = $_.id; label = $_.label; visible = $true; order = [int]$_.order; deleted = $false }
+            })
+            & $m.RenderFn $m.Panel
+        })
+
+        & $renderCategoryEditor $listPanel
+
+        & $showModal -Title 'Керування категоріями каталогу' -Elements @(
+            (& $makeText 'Додати нову категорію:' 12 'TextSecondary' 'Normal' 3), $addGrid,
+            (& $makeText 'Перейменовуйте, приховуйте/показуйте кнопки (галочка), змінюйте порядок (▲/▼) або видаляйте (✕):' 11.5 'TextMuted' 'Normal' 6),
+            $listPanel,
+            $chkHideApps,
+            $btnResetCats
+        ) -ConfirmText 'Зберегти категорії' -Context @{ ChkHideApps = $chkHideApps } -OnConfirm {
+            param($Ctx)
+            $cleanCats = @($app.CatEditItems | ForEach-Object {
+                [PSCustomObject]@{
+                    id      = [string]$_.id
+                    label   = if ([string]::IsNullOrWhiteSpace([string]$_.label)) { [string]$_.id } else { ([string]$_.label).Trim() }
+                    visible = [bool]$_.visible
+                    order   = [int]$_.order
+                    deleted = [bool]$_.deleted
+                }
+            })
+            $app.Settings.catalogCategories = $cleanCats
+
+            if ($Ctx.ChkHideApps.IsChecked -eq $true) {
+                $deletedIds = @($cleanCats | Where-Object { $_.deleted } | ForEach-Object { ([string]$_.id).ToLowerInvariant() })
+                if ($deletedIds.Count -gt 0) {
+                    $hidden = @($app.Settings.hiddenCatalogIds | ForEach-Object { ([string]$_).ToLowerInvariant() } | Select-Object -Unique)
+                    foreach ($entry in @($app.Catalog)) {
+                        if ($deletedIds -contains ([string]$entry.category).ToLowerInvariant()) {
+                            $eid = ([string]$entry.id).ToLowerInvariant()
+                            if ($hidden -notcontains $eid) { $hidden += $eid }
+                        }
+                    }
+                    $app.Settings.hiddenCatalogIds = @($hidden)
+                    $app.Catalog = Load-SMCatalog -CatalogPath $app.CatalogPath -CustomSources $app.Settings.customSources -HiddenIds $app.Settings.hiddenCatalogIds
+                }
+            }
+
+            [void](Save-SMSettings -Settings $app.Settings -DataRoot $app.DataRoot)
+            & $populateCatalogFilters
+            & $refreshCatalogGrid
+            & $refreshKpis
+            & $showNotify 'Категорії каталогу збережено.' 'Success'
+        }
     })
     $ui.GridCatalog.Add_SelectionChanged({ & $updateInspector })
     $openUninstallModal = {

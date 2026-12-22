@@ -1,4 +1,4 @@
-﻿# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
+# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $here
@@ -310,6 +310,24 @@ Describe 'Profiles, Recovery, Logging, DPAPI Token & Backups' {
         $loaded = Load-SMCatalogVersionCache -DataRoot $tmpRoot
         $loaded['7zip'] | Should Be '24.09'
         $loaded['git'] | Should Be '2.48.1'
+    }
+
+    It 'Normalizes, renames, hides, reorders, and deletes catalog categories' {
+        $cat = Load-SMCatalog -CatalogPath (Join-Path $repoRoot 'catalog\programs.json')
+        $saved = @(
+            @{ id = 'Browsers';      label = 'Браузери';  visible = $true;  order = 0; deleted = $false },
+            @{ id = 'Media';         label = 'Медіа';     visible = $true;  order = 1; deleted = $false },
+            @{ id = 'Gaming';        label = 'Ігри';      visible = $false; order = 2; deleted = $true  },
+            @{ id = 'Communication'; label = 'Зв''язок';  visible = $false; order = 3; deleted = $false }
+        )
+        $norm = @(Normalize-SMCatalogCategories -SavedCategories $saved -Catalog $cat)
+        $norm[0].id | Should Be 'Browsers'
+        $norm[0].label | Should Be 'Браузери'
+        ($norm | Where-Object { $_.id -eq 'Gaming' }).deleted | Should Be $true
+        ($norm | Where-Object { $_.id -eq 'Communication' }).visible | Should Be $false
+        ($norm | Where-Object { $_.id -eq 'Media' }).label | Should Be 'Медіа'
+        # Auto-discovered category from catalog should also be included
+        (@($norm | Where-Object { $_.id -eq 'Utilities' }).Count) | Should Be 1
     }
 
     It 'Cleans up test directory' {

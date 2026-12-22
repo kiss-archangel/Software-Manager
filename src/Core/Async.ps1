@@ -60,7 +60,12 @@ try {
     foreach ($rel in $moduleFiles) {
         $full = Join-Path $SM_AppRoot $rel
         if (Test-Path -LiteralPath $full) {
-            . $full
+            # Явно читаємо як UTF-8 для сумісності з PS 5.1 навіть без BOM
+            $code = [System.IO.File]::ReadAllText($full, [System.Text.Encoding]::UTF8)
+            if ($code.Length -gt 0 -and [int]$code[0] -eq 0xFEFF) {
+                $code = $code.Substring(1)
+            }
+            . ([scriptblock]::Create($code))
         }
     }
     $userSb = [scriptblock]::Create($SM_UserScript)

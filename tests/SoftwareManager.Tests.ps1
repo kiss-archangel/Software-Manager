@@ -3,7 +3,7 @@
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $here
 
-# Підключаємо всі бекенд-модулі
+# Підключаємо всі бекенд-модулі (явно як UTF-8 для стабільної роботи в PS 5.1 навіть без BOM)
 foreach ($rel in @(
     'src\Core\Common.ps1',
     'src\Core\Catalog.ps1',
@@ -16,14 +16,21 @@ foreach ($rel in @(
     'src\Install\Install.ps1',
     'src\Profiles\Profiles.ps1'
 )) {
-    . (Join-Path $repoRoot $rel)
+    $modPath = Join-Path $repoRoot $rel
+    $modCode = [System.IO.File]::ReadAllText($modPath, [System.Text.Encoding]::UTF8)
+    if ($modCode.Length -gt 0 -and [int]$modCode[0] -eq 0xFEFF) {
+        $modCode = $modCode.Substring(1)
+    }
+    . ([scriptblock]::Create($modCode))
 }
 
 Describe 'PowerShell 5.1 Syntax & Encoding' {
-    It 'All .ps1 files parse cleanly without syntax errors' {
+    It 'All .ps1 files have UTF-8 BOM and parse cleanly in PS 5.1' {
         $psFiles = Get-ChildItem -Path $repoRoot -Filter '*.ps1' -Recurse -File
         $psFiles.Count | Should BeGreaterThan 10
         foreach ($f in $psFiles) {
+            $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+            ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) | Should Be $true
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errors) | Out-Null

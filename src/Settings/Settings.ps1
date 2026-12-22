@@ -1,4 +1,4 @@
-# Settings\Settings.ps1 — налаштування, резервні копії, DPAPI/Credential Manager і GitHub-синхронізація
+﻿# Settings\Settings.ps1 — налаштування, резервні копії, DPAPI/Credential Manager і GitHub-синхронізація
 
 function Get-SMUserSettingsPath {
     param([string]$DataRoot = (Get-SMDataRoot))

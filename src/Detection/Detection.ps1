@@ -1,4 +1,4 @@
-# Detection\Detection.ps1 — виявлення встановлених програм і надійне зіставлення з каталогом
+﻿# Detection\Detection.ps1 — виявлення встановлених програм і надійне зіставлення з каталогом
 
 function Parse-SMWinGetTable {
     param([string]$RawOutput)

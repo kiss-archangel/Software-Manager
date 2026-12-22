@@ -155,11 +155,35 @@ function Download-SMProjectFromGitHub {
         }
         New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
         Copy-Item -Path (Join-Path $extractedRoot '*') -Destination $TargetDir -Recurse -Force
+
+        # Гарантуємо UTF-8 BOM на всіх .ps1 файлах (захист від втрати BOM у Git/GitHub)
+        Ensure-SMPs1Utf8Bom -Root $TargetDir
     } catch {
         throw "Помилка розпакування файлів Software Manager: $($_.Exception.Message)"
     } finally {
         if (Test-Path -LiteralPath $zipFile) { Remove-Item -LiteralPath $zipFile -Force -ErrorAction SilentlyContinue }
         if (Test-Path -LiteralPath $extractTemp) { Remove-Item -LiteralPath $extractTemp -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+function Ensure-SMPs1Utf8Bom {
+    param([Parameter(Mandatory = $true)][string]$Root)
+    if (-not (Test-Path -LiteralPath $Root)) { return }
+    $bom = [byte[]]@(0xEF, 0xBB, 0xBF)
+    $psFiles = Get-ChildItem -LiteralPath $Root -Filter '*.ps1' -Recurse -File -ErrorAction SilentlyContinue
+    foreach ($file in @($psFiles)) {
+        try {
+            $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+            $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+            if (-not $hasBom) {
+                $out = New-Object byte[] ($bom.Length + $bytes.Length)
+                [Array]::Copy($bom, 0, $out, 0, $bom.Length)
+                [Array]::Copy($bytes, 0, $out, $bom.Length, $bytes.Length)
+                [System.IO.File]::WriteAllBytes($file.FullName, $out)
+            }
+        } catch {
+            Write-SMStartMsg "Попередження: не вдалося оновити кодування $($file.Name): $($_.Exception.Message)" 'Yellow'
+        }
     }
 }
 
@@ -191,11 +215,12 @@ try {
         $resolvedRoot = $runtimeDir
     }
 
-    # 4. Фінальна перевірка цілісності структури
+    # 4. Фінальна перевірка цілісності структури та кодування UTF-8 BOM для PowerShell 5.1
     $missing = @(Get-SMMissingFiles -Root $resolvedRoot)
     if ($missing.Count -gt 0) {
         throw "У проєкті відсутні обов'язкові файли: $($missing -join ', ')"
     }
+    Ensure-SMPs1Utf8Bom -Root $resolvedRoot
 
     # Перевіряємо наявність WinGet (не блокуємо запуск — лише інформуємо)
     $wingetCmd = Get-Command -Name 'winget.exe' -ErrorAction SilentlyContinue

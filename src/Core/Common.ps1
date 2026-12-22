@@ -1,4 +1,4 @@
-# Core\Common.ps1 — спільні утиліти Windows PowerShell 5.1
+﻿# Core\Common.ps1 — спільні утиліти Windows PowerShell 5.1
 
 function Get-SMDataRoot {
     $localAppData = [Environment]::GetFolderPath('LocalApplicationData')

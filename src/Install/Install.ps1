@@ -1,4 +1,4 @@
-# Install\Install.ps1 — планування, встановлення (WinGet/EXE/MSI/MSIX/ZIP) та безпечне видалення програм
+﻿# Install\Install.ps1 — планування, встановлення (WinGet/EXE/MSI/MSIX/ZIP) та безпечне видалення програм
 
 function Get-SMExitCodeDescription {
     param(

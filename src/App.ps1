@@ -37,7 +37,12 @@ foreach ($rel in $modules) {
     if (-not (Test-Path -LiteralPath $full)) {
         throw "Не знайдено необхідний модуль: $full"
     }
-    . $full
+    # Явно читаємо файл як UTF-8 (навіть якщо UTF-8 BOM було втрачено при завантаженні з GitHub)
+    $code = [System.IO.File]::ReadAllText($full, [System.Text.Encoding]::UTF8)
+    if ($code.Length -gt 0 -and [int]$code[0] -eq 0xFEFF) {
+        $code = $code.Substring(1)
+    }
+    . ([scriptblock]::Create($code))
 }
 
 Start-SMSoftwareManagerUI -AppRoot $AppRoot

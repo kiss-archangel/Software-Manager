@@ -1,4 +1,4 @@
-# Update\Update.ps1 — перевірка й встановлення оновлень без фейкових статусів
+﻿# Update\Update.ps1 — перевірка й встановлення оновлень без фейкових статусів
 
 function Get-SMGitHubLatestReleaseVersion {
     param(

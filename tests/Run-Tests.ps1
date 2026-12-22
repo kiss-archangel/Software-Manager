@@ -1,4 +1,4 @@
-# tests\Run-Tests.ps1 — запуск автоматизованої перевірки проєкту (Windows PowerShell 5.1)
+﻿# tests\Run-Tests.ps1 — запуск автоматизованої перевірки проєкту (Windows PowerShell 5.1)
 param()
 
 $ErrorActionPreference = 'Stop'

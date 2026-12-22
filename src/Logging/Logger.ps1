@@ -1,4 +1,4 @@
-# Logging\Logger.ps1 — структурований журнал операцій (JSONL) та експорт у TXT
+﻿# Logging\Logger.ps1 — структурований журнал операцій (JSONL) та експорт у TXT
 
 $script:SM_LogSync = New-Object object
 

@@ -721,10 +721,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- GitHub one-liner badge (from HTML mockup) -->
-                        <Border Background="{DynamicResource BgCardSub}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="16" Padding="12,7" Margin="0,0,10,0" VerticalAlignment="Center">
-                            <TextBlock Text="irm …/Start.ps1 | iex" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
-                        </Border>
                         <Button x:Name="BtnHeaderRefresh" Content="Оновити стан" Style="{StaticResource BtnContrast}" Padding="16,8"/>
                     </StackPanel>
                 </Grid>

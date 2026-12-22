@@ -1,4 +1,4 @@
-﻿# Core\Async.ps1 — асинхронне виконання операцій у Runspaces без блокування WPF UI
+# Core\Async.ps1 — асинхронне виконання операцій у Runspaces без блокування WPF UI
 
 function New-SMTaskManager {
     return [PSCustomObject]@{
@@ -29,6 +29,7 @@ function Start-SMAsyncTask {
         Result          = $null
         Error           = ''
         Events          = (New-Object System.Collections.Concurrent.ConcurrentQueue[object])
+        Context         = $Arguments
         StartedAt       = (Get-Date)
         CompletedAt     = $null
     })

@@ -45,6 +45,7 @@ function Start-SMSoftwareManagerUI {
         TaskManager         = (New-SMTaskManager)
         CurrentModalConfirm = $null
         CurrentModalCancel  = $null
+        CurrentModalContext = @{}
         ActiveRecovery      = $null
         SelectedProfile     = $null
         ActiveDownloadTasks = @{}
@@ -152,6 +153,7 @@ function Start-SMSoftwareManagerUI {
             [string]$CancelText = 'Скасувати',
             [scriptblock]$OnConfirm = $null,
             [scriptblock]$OnCancel = $null,
+            [hashtable]$Context = @{},
             [switch]$HideCancel
         )
         $ui.ModalTitle.Text = $Title
@@ -164,6 +166,7 @@ function Start-SMSoftwareManagerUI {
         $ui.ModalBtnCancel.Visibility = if ($HideCancel) { 'Collapsed' } else { 'Visible' }
         $app.CurrentModalConfirm = $OnConfirm
         $app.CurrentModalCancel = $OnCancel
+        $app.CurrentModalContext = if ($null -ne $Context) { $Context } else { @{} }
         $ui.ModalOverlay.Visibility = 'Visible'
     }
 
@@ -172,14 +175,16 @@ function Start-SMSoftwareManagerUI {
         $ui.ModalBody.Children.Clear()
         $app.CurrentModalConfirm = $null
         $app.CurrentModalCancel = $null
+        $app.CurrentModalContext = @{}
     }
 
     $ui.ModalBtnConfirm.Add_Click({
         $cb = $app.CurrentModalConfirm
+        $ctx = $app.CurrentModalContext
         $keepOpen = $false
         if ($cb) {
             try {
-                $r = & $cb
+                $r = & $cb $ctx
                 if ($r -eq 'KEEP_OPEN') { $keepOpen = $true }
             } catch {
                 & $showNotify $_.Exception.Message 'Error'
@@ -931,21 +936,35 @@ function Start-SMSoftwareManagerUI {
         }
 
         $confirmLabel = if ($installCount -gt 0) { "Почати встановлення ($installCount)" } else { 'Закрити' }
-        & $showModal -Title $Title -Elements $elems.ToArray() -ConfirmText $confirmLabel -CancelText 'Скасувати' -OnConfirm {
-            if ($installCount -eq 0) { return }
+        $modalCtx = @{
+            InstallCount            = $installCount
+            Plan                    = $plan
+            Programs                = @($Programs)
+            Mode                    = $Mode
+            ProfileId               = $ProfileId
+            ProfileName             = $ProfileName
+            ExistingRecoverySession = $ExistingRecoverySession
+        }
+        & $showModal -Title $Title -Elements $elems.ToArray() -ConfirmText $confirmLabel -CancelText 'Скасувати' -Context $modalCtx -OnConfirm {
+            param($Ctx)
+            if ([int]$Ctx.InstallCount -eq 0) { return }
             if (Test-SMTaskGroupRunning -TaskManager $app.TaskManager -Group 'install') {
                 & $showNotify 'Інша операція встановлення вже виконується.' 'Warning'
                 return
             }
 
-            $session = $ExistingRecoverySession
-            if (-not $session -and -not [string]::IsNullOrWhiteSpace($ProfileId)) {
-                $session = New-SMRecoverySession -ProfileId $ProfileId -ProfileName $ProfileName -PlanItems $plan -Mode $Mode -DataRoot $app.DataRoot
+            $session = $Ctx.ExistingRecoverySession
+            if (-not $session -and -not [string]::IsNullOrWhiteSpace([string]$Ctx.ProfileId)) {
+                $session = New-SMRecoverySession -ProfileId $Ctx.ProfileId -ProfileName $Ctx.ProfileName -PlanItems $Ctx.Plan -Mode $Ctx.Mode -DataRoot $app.DataRoot
             }
 
-            $toRun = @($plan | Where-Object { $_.Action -eq 'Install' })
+            $toRun = @($Ctx.Plan | Where-Object { $_.Action -eq 'Install' })
             $catalogMap = @{}
-            foreach ($p in @($Programs)) { $catalogMap[$p.id.ToLowerInvariant()] = $p }
+            foreach ($p in @($Ctx.Programs)) {
+                if ($null -ne $p -and -not [string]::IsNullOrWhiteSpace([string]$p.id)) {
+                    $catalogMap[([string]$p.id).ToLowerInvariant()] = $p
+                }
+            }
 
             $null = Start-SMAsyncTask -TaskManager $app.TaskManager -Name 'Встановлення програм' -Group 'install' -AppRoot $app.AppRoot -Arguments @{
                 PlanItems       = $toRun
@@ -970,7 +989,16 @@ function Start-SMSoftwareManagerUI {
                     $idx++
                     $State.Progress = (($idx - 1) * 100.0 / [Math]::Max(1, $total))
                     $State.Message = "($idx/$total) $($pi.Name)..."
-                    $progObj = $ArgsMap.CatalogMap[$pi.CatalogId.ToLowerInvariant()]
+                    $progObj = $ArgsMap.CatalogMap[([string]$pi.CatalogId).ToLowerInvariant()]
+                    if ($null -eq $progObj) {
+                        $report.Add([PSCustomObject]@{
+                            Name     = $pi.Name
+                            Success  = $false
+                            ExitCode = -1
+                            Message  = 'Програму не знайдено у переданому плані встановлення.'
+                        })
+                        continue
+                    }
 
                     if ($ArgsMap.RecoverySession) {
                         Update-SMRecoveryItemStatus -Session $ArgsMap.RecoverySession -CatalogId $pi.CatalogId -Status 'InProgress' -Message 'Встановлення...' -DataRoot $ArgsMap.DataRoot
@@ -1032,24 +1060,24 @@ function Start-SMSoftwareManagerUI {
         }
         $trust = Test-SMUrlTrusted -Url $Url -TrustedDomains @($app.Settings.trustedDomains) -RequireHttps
         $startNow = {
-            param([bool]$AllowUntrustedFlag)
+            param([bool]$AllowUntrustedFlag, [hashtable]$DlInfo)
             $dlDir = Expand-SMPath $app.Settings.downloadDirectory
             if (-not (Test-Path -LiteralPath $dlDir)) {
                 New-Item -ItemType Directory -Path $dlDir -Force | Out-Null
             }
-            $uri = [System.Uri]$Url
+            $uri = [System.Uri]$DlInfo.Url
             $leaf = [System.IO.Path]::GetFileName($uri.AbsolutePath)
-            if ([string]::IsNullOrWhiteSpace($leaf)) { $leaf = "$(Get-SMSafeFileName $Name).bin" }
+            if ([string]::IsNullOrWhiteSpace($leaf)) { $leaf = "$(Get-SMSafeFileName $DlInfo.Name).bin" }
             $destPath = Join-Path $dlDir (Get-SMSafeFileName $leaf)
 
             $row = [PSCustomObject]@{
                 Id                = [guid]::NewGuid().ToString('N')
-                Name              = $Name
-                Url               = $Url
+                Name              = $DlInfo.Name
+                Url               = $DlInfo.Url
                 DestinationPath   = $destPath
-                CatalogId         = $CatalogId
-                ExpectedSha256    = $ExpectedSha256
-                ExpectedPublisher = $ExpectedPublisher
+                CatalogId         = $DlInfo.CatalogId
+                ExpectedSha256    = $DlInfo.ExpectedSha256
+                ExpectedPublisher = $DlInfo.ExpectedPublisher
                 Status            = 'Downloading'
                 StatusText        = 'Завантаження...'
                 ProgressText      = '0%'
@@ -1062,7 +1090,7 @@ function Start-SMSoftwareManagerUI {
             $app.Downloads.Add($row)
             & $refreshKpis
 
-            $task = Start-SMAsyncTask -TaskManager $app.TaskManager -Name "Завантаження: $Name" -Group "dl_$($row.Id)" -AppRoot $app.AppRoot -Arguments @{
+            $task = Start-SMAsyncTask -TaskManager $app.TaskManager -Name "Завантаження: $($DlInfo.Name)" -Group "dl_$($row.Id)" -AppRoot $app.AppRoot -Arguments @{
                 Row            = $row
                 TrustedDomains = @($app.Settings.trustedDomains)
                 VerifyAuth     = [bool]$app.Settings.verifyAuthenticode
@@ -1089,56 +1117,70 @@ function Start-SMSoftwareManagerUI {
             } -OnProgress {
                 param($State, $Evt)
                 if ($null -eq $Evt) { return }
-                $row.ProgressText = ('{0:N0}%' -f $Evt.Pct)
-                $row.SpeedText = Format-SMSpeed -BytesPerSecond $Evt.Speed
-                $row.SizeText = if ($Evt.Total -gt 0) { "$(Format-SMBytes $Evt.Down) / $(Format-SMBytes $Evt.Total)" } else { Format-SMBytes $Evt.Down }
-                $row.EtaText = Format-SMDuration -Seconds $Evt.Eta
+                $r = $State.Context.Row
+                if ($null -eq $r) { return }
+                $r.ProgressText = ('{0:N0}%' -f $Evt.Pct)
+                $r.SpeedText = Format-SMSpeed -BytesPerSecond $Evt.Speed
+                $r.SizeText = if ($Evt.Total -gt 0) { "$(Format-SMBytes $Evt.Down) / $(Format-SMBytes $Evt.Total)" } else { Format-SMBytes $Evt.Down }
+                $r.EtaText = Format-SMDuration -Seconds $Evt.Eta
                 $ui.GridDownloads.Items.Refresh()
             } -OnComplete {
                 param($State)
+                $r = $State.Context.Row
+                if ($null -eq $r) { return }
                 $res = $State.Result
                 if ($res.Cancelled) {
-                    $row.Status = 'Cancelled'
-                    $row.StatusText = 'Скасовано'
-                    $row.VerificationText = 'Перервано'
+                    $r.Status = 'Cancelled'
+                    $r.StatusText = 'Скасовано'
+                    $r.VerificationText = 'Перервано'
                 } elseif ($res.Success) {
-                    $row.Status = 'Completed'
-                    $row.StatusText = 'Завершено ✓'
-                    $row.ProgressText = '100%'
-                    $row.SpeedText = '—'
-                    $row.EtaText = '00:00'
-                    $row.SizeText = Format-SMBytes -Bytes $res.TotalBytes
-                    $row.VerificationText = if ($res.Verification) { $res.Verification.Message } else { 'ОК' }
+                    $r.Status = 'Completed'
+                    $r.StatusText = 'Завершено ✓'
+                    $r.ProgressText = '100%'
+                    $r.SpeedText = '—'
+                    $r.EtaText = '00:00'
+                    $r.SizeText = Format-SMBytes -Bytes $res.TotalBytes
+                    $r.VerificationText = if ($res.Verification) { $res.Verification.Message } else { 'ОК' }
                 } else {
-                    $row.Status = 'Failed'
-                    $row.StatusText = 'Помилка'
-                    $row.SpeedText = '—'
-                    $row.EtaText = '—'
-                    $row.VerificationText = $res.ErrorMessage
+                    $r.Status = 'Failed'
+                    $r.StatusText = 'Помилка'
+                    $r.SpeedText = '—'
+                    $r.EtaText = '—'
+                    $r.VerificationText = $res.ErrorMessage
                 }
                 $ui.GridDownloads.Items.Refresh()
                 & $refreshLogsGrid
             } -OnError {
                 param($State)
-                $row.Status = 'Failed'
-                $row.StatusText = 'Помилка'
-                $row.VerificationText = $State.Error
+                $r = $State.Context.Row
+                if ($null -eq $r) { return }
+                $r.Status = 'Failed'
+                $r.StatusText = 'Помилка'
+                $r.VerificationText = $State.Error
                 $ui.GridDownloads.Items.Refresh()
             }
             $app.ActiveDownloadTasks[$row.Id] = $task
         }
 
+        $dlInfo = @{
+            Name              = $Name
+            Url               = $Url
+            CatalogId         = $CatalogId
+            ExpectedSha256    = $ExpectedSha256
+            ExpectedPublisher = $ExpectedPublisher
+        }
         if (-not $trust.Trusted) {
             & $showModal -Title 'Неперевірене джерело завантаження' -Elements @(
                 (& $makeText "Домен не входить до списку довірених:" 13 'WarningBrush' 'SemiBold' 4),
                 (& $makeText $trust.Reason 12.5 'TextPrimary' 'Normal' 8),
                 (& $makeText "URL: $Url" 11.5 'TextSecondary' 'Normal' 8),
                 (& $makeText "Ви впевнені, що довіряєте цьому посиланню? Завантажений файл НЕ буде запущено автоматично." 12 'TextMuted' 'Normal' 0)
-            ) -ConfirmText 'Дозволити завантаження' -OnConfirm {
-                & $startNow $true
+            ) -ConfirmText 'Дозволити завантаження' -Context @{ DlInfo = $dlInfo; StartFn = $startNow } -OnConfirm {
+                param($Ctx)
+                & $Ctx.StartFn $true $Ctx.DlInfo
             }
         } else {
-            & $startNow $false
+            & $startNow $false $dlInfo
         }
     }
 
@@ -1269,7 +1311,7 @@ function Start-SMSoftwareManagerUI {
             }
         }
         if ($added -eq 0) {
-            & $showNotify 'Вибрані програми використовують WinGet або ручний сайт (прямий URL не задано). Налаштуйте URL через «+ Власне джерело» або натисніть «Встановити вибрані».' 'Info'
+            & $showNotify 'Вибрані програми використовують WinGet або ручний сайт (прямий URL не задано). Налаштуйте URL через «Джерело вручну» або натисніть «Встановити вибрані».' 'Info'
         } else {
             $ui.NavDownloads.IsChecked = $true
             & $switchView 'Downloads'
@@ -1299,35 +1341,39 @@ function Start-SMSoftwareManagerUI {
             (& $makeText "WinGet ID (необов'язково):" 12 'TextSecondary' 'Normal' 2), $tbWg,
             (& $makeText 'Формат інсталятора:' 12 'TextSecondary' 'Normal' 2), $tbType,
             (& $makeText 'Параметри тихого встановлення (лише якщо перевірено!):' 12 'TextSecondary' 'Normal' 2), $tbSilent
-        ) -ConfirmText 'Зберегти джерело' -OnConfirm {
-            $id = $tbId.Text.Trim()
-            $name = $tbName.Text.Trim()
+        ) -ConfirmText 'Зберегти джерело' -Context @{
+            TbId = $tbId; TbName = $tbName; TbCat = $tbCat; TbUrl = $tbUrl
+            TbSite = $tbSite; TbWg = $tbWg; TbType = $tbType; TbSilent = $tbSilent
+        } -OnConfirm {
+            param($Ctx)
+            $id = $Ctx.TbId.Text.Trim()
+            $name = $Ctx.TbName.Text.Trim()
             if ([string]::IsNullOrWhiteSpace($id) -or [string]::IsNullOrWhiteSpace($name)) {
                 & $showNotify "Поля ID та Назва є обов'язковими." 'Error'
                 return 'KEEP_OPEN'
             }
-            $fmt = [string]$tbType.SelectedItem
-            $srcType = if (-not [string]::IsNullOrWhiteSpace($tbUrl.Text)) {
+            $fmt = [string]$Ctx.TbType.SelectedItem
+            $srcType = if (-not [string]::IsNullOrWhiteSpace($Ctx.TbUrl.Text)) {
                 if ($fmt -eq 'zip') { 'portable_zip' } else { 'direct' }
-            } elseif (-not [string]::IsNullOrWhiteSpace($tbWg.Text)) { 'winget' } else { 'manual' }
+            } elseif (-not [string]::IsNullOrWhiteSpace($Ctx.TbWg.Text)) { 'winget' } else { 'manual' }
 
             $newObj = [PSCustomObject]@{
-                id             = $id
-                name           = $name
-                description    = 'Користувацьке джерело програми.'
-                category       = if ($tbCat.Text.Trim()) { $tbCat.Text.Trim() } else { 'Other' }
-                publisher      = 'Custom'
-                wingetId       = $tbWg.Text.Trim()
-                sourceType     = $srcType
-                downloadUrl    = $tbUrl.Text.Trim()
-                officialUrl    = $tbSite.Text.Trim()
-                installerType  = $fmt
-                supportsSilent = (-not [string]::IsNullOrWhiteSpace($tbSilent.Text))
-                silentArgs     = $tbSilent.Text.Trim()
+                id              = $id
+                name            = $name
+                description     = 'Користувацьке джерело програми.'
+                category        = if ($Ctx.TbCat.Text.Trim()) { $Ctx.TbCat.Text.Trim() } else { 'Other' }
+                publisher       = 'Custom'
+                wingetId        = $Ctx.TbWg.Text.Trim()
+                sourceType      = $srcType
+                downloadUrl     = $Ctx.TbUrl.Text.Trim()
+                officialUrl     = $Ctx.TbSite.Text.Trim()
+                installerType   = $fmt
+                supportsSilent  = (-not [string]::IsNullOrWhiteSpace($Ctx.TbSilent.Text))
+                silentArgs      = $Ctx.TbSilent.Text.Trim()
                 interactiveArgs = ''
-                architectures  = @('x64', 'arm64', 'x86')
-                updateSource   = [PSCustomObject]@{ type = $(if ($tbWg.Text.Trim()) { 'winget' } else { 'manual' }); repo = ''; url = ''; note = 'Користувацьке джерело.' }
-                aliases        = @($name)
+                architectures   = @('x64', 'arm64', 'x86')
+                updateSource    = [PSCustomObject]@{ type = $(if ($Ctx.TbWg.Text.Trim()) { 'winget' } else { 'manual' }); repo = ''; url = ''; note = 'Користувацьке джерело.' }
+                aliases         = @($name)
             }
             $list = @($app.Settings.customSources | Where-Object { $_ -and $_.id -ne $id })
             $list += $newObj
@@ -1363,9 +1409,10 @@ function Start-SMSoftwareManagerUI {
         foreach ($s in $selected) {
             $elems.Add((& $makeText "• $($s.Name) ($($s.Version)) — $($s.Publisher) [$($s.Source)]" 12.5 'TextPrimary' 'Normal' 4))
         }
-        & $showModal -Title 'Підтвердження видалення' -Elements $elems.ToArray() -ConfirmText "Видалити ($($selected.Count))" -OnConfirm {
+        & $showModal -Title 'Підтвердження видалення' -Elements $elems.ToArray() -ConfirmText "Видалити ($($selected.Count))" -Context @{ Apps = $selected } -OnConfirm {
+            param($Ctx)
             $null = Start-SMAsyncTask -TaskManager $app.TaskManager -Name 'Видалення програм' -Group 'uninstall' -AppRoot $app.AppRoot -Arguments @{
-                Apps     = $selected
+                Apps     = $Ctx.Apps
                 DataRoot = $app.DataRoot
             } -ScriptBlock {
                 param($State, $ArgsMap)
@@ -1380,7 +1427,7 @@ function Start-SMSoftwareManagerUI {
             } -OnComplete {
                 param($State)
                 & $refreshLogsGrid
-                & $showNotify "Видалення завершено: успішно $($State.Result.Ok), помилок $($State.Result.Fail). Натисніть «Оновити список» для актуалізації." $(if ($State.Result.Fail -eq 0) { 'Success' } else { 'Warning' })
+                & $showNotify "Видалення завершено: успішно $($State.Result.Ok), помилок $($State.Result.Fail). Натисніть «Оновити стан» для актуалізації." $(if ($State.Result.Fail -eq 0) { 'Success' } else { 'Warning' })
             }
         }
     })
@@ -1409,10 +1456,11 @@ function Start-SMSoftwareManagerUI {
         foreach ($u in $auto) {
             $elems.Add((& $makeText "• $($u.Name): $($u.InstalledVersion) → $($u.AvailableVersion) [$($u.WinGetId)]" 12.5 'TextPrimary' 'Normal' 4))
         }
-        & $showModal -Title 'Підтвердження оновлення' -Elements $elems.ToArray() -ConfirmText "Оновити ($($auto.Count))" -OnConfirm {
+        & $showModal -Title 'Підтвердження оновлення' -Elements $elems.ToArray() -ConfirmText "Оновити ($($auto.Count))" -Context @{ Items = $auto; Mode = $mode } -OnConfirm {
+            param($Ctx)
             $null = Start-SMAsyncTask -TaskManager $app.TaskManager -Name 'Оновлення програм' -Group 'update_apply' -AppRoot $app.AppRoot -Arguments @{
-                Items    = $auto
-                Mode     = $mode
+                Items    = $Ctx.Items
+                Mode     = $Ctx.Mode
                 DataRoot = $app.DataRoot
             } -ScriptBlock {
                 param($State, $ArgsMap)
@@ -1535,22 +1583,27 @@ function Start-SMSoftwareManagerUI {
             (& $makeText 'Опис:' 12 'TextSecondary' 'Normal' 2), $tbDesc,
             (& $makeText 'Режим встановлення за замовчуванням:' 12 'TextSecondary' 'Normal' 2), $cmbMode,
             (& $makeText 'Програми у профілі:' 12 'TextSecondary' 'SemiBold' 4), $listPanel
-        ) -ConfirmText 'Зберегти профіль' -OnConfirm {
-            $nm = $tbName.Text.Trim()
+        ) -ConfirmText 'Зберегти профіль' -Context @{
+            IsEdit = $isEdit; ExistingProfile = $ExistingProfile
+            TbName = $tbName; TbDesc = $tbDesc; CmbMode = $cmbMode; Checks = $checks
+        } -OnConfirm {
+            param($Ctx)
+            $nm = $Ctx.TbName.Text.Trim()
             if ([string]::IsNullOrWhiteSpace($nm)) {
                 & $showNotify 'Вкажіть назву профілю.' 'Error'
                 return 'KEEP_OPEN'
             }
-            $ids = @($checks | Where-Object { $_.IsChecked -eq $true } | ForEach-Object { [string]$_.Tag })
-            $dm = [string]$cmbMode.SelectedItem
-            if ($isEdit) {
-                $ExistingProfile.name = $nm
-                $ExistingProfile.description = $tbDesc.Text.Trim()
-                $ExistingProfile.defaultMode = $dm
-                $ExistingProfile.programIds = $ids
-                [void](Save-SMProfile -Profile $ExistingProfile -DataRoot $app.DataRoot)
+            $ids = @($Ctx.Checks | Where-Object { $_.IsChecked -eq $true } | ForEach-Object { [string]$_.Tag })
+            $dm = [string]$Ctx.CmbMode.SelectedItem
+            if ($Ctx.IsEdit) {
+                $prof = $Ctx.ExistingProfile
+                $prof.name = $nm
+                $prof.description = $Ctx.TbDesc.Text.Trim()
+                $prof.defaultMode = $dm
+                $prof.programIds = $ids
+                [void](Save-SMProfile -Profile $prof -DataRoot $app.DataRoot)
             } else {
-                [void](New-SMProfile -Name $nm -Description $tbDesc.Text.Trim() -ProgramIds $ids -DefaultMode $dm -DataRoot $app.DataRoot)
+                [void](New-SMProfile -Name $nm -Description $Ctx.TbDesc.Text.Trim() -ProgramIds $ids -DefaultMode $dm -DataRoot $app.DataRoot)
             }
             & $refreshProfilesList
             & $showNotify "Профіль «$nm» збережено." 'Success'
@@ -1569,10 +1622,12 @@ function Start-SMSoftwareManagerUI {
             & $showNotify 'Вбудований профіль із репозиторію не можна видалити з цієї папки (ви можете створити або редагувати його власну копію).' 'Warning'
             return
         }
-        & $showModal -Title 'Видалення профілю' -Elements @((& $makeText "Видалити користувацький профіль «$($p.name)»?" 13 'TextPrimary' 'Normal' 0)) -ConfirmText 'Видалити' -OnConfirm {
-            [void](Remove-SMProfile -ProfileId $p.id -DataRoot $app.DataRoot)
+        & $showModal -Title 'Видалення профілю' -Elements @((& $makeText "Видалити користувацький профіль «$($p.name)»?" 13 'TextPrimary' 'Normal' 0)) -ConfirmText 'Видалити' -Context @{ Profile = $p } -OnConfirm {
+            param($Ctx)
+            $prof = $Ctx.Profile
+            [void](Remove-SMProfile -ProfileId $prof.id -DataRoot $app.DataRoot)
             & $refreshProfilesList
-            & $showNotify "Профіль «$($p.name)» видалено." 'Info'
+            & $showNotify "Профіль «$($prof.name)» видалено." 'Info'
         }
     })
     $ui.BtnProfileImport.Add_Click({
@@ -1739,7 +1794,7 @@ function Start-SMSoftwareManagerUI {
         }
     })
     $ui.BtnGhPushProfile.Add_Click({
-        if (-not $app.SelectedProfile) { & $showNotify 'Оберіть профіль на вкладці «Профілі та відновлення».' 'Warning'; return }
+        if (-not $app.SelectedProfile) { & $showNotify 'Оберіть профіль на вкладці «Профілі».' 'Warning'; return }
         $tok = ''
         try { $t = Get-SMGitHubToken -Target ([string]$app.Settings.github.credentialTarget) -DataRoot $app.DataRoot; if ($t) { $tok = $t } } catch { }
         if ([string]::IsNullOrWhiteSpace($tok)) {
@@ -1747,20 +1802,23 @@ function Start-SMSoftwareManagerUI {
             return
         }
         $p = $app.SelectedProfile
-        $pPath = (if ($ui.TxtGhProfilesPath.Text.Trim()) { $ui.TxtGhProfilesPath.Text.Trim().Trim('/') } else { 'profiles' }) + "/$($p.id).json"
-        $null = Start-SMAsyncTask -TaskManager $app.TaskManager -Name "GitHub: відправка $($p.name)" -Group 'gh_push' -AppRoot $app.AppRoot -Arguments @{
+        $basePath = if ($ui.TxtGhProfilesPath.Text.Trim()) { $ui.TxtGhProfilesPath.Text.Trim().Trim('/') } else { 'profiles' }
+        $pPath = "$basePath/$($p.id).json"
+        $profName = $p.name
+        $null = Start-SMAsyncTask -TaskManager $app.TaskManager -Name "GitHub: відправка $profName" -Group 'gh_push' -AppRoot $app.AppRoot -Arguments @{
             Owner = $ui.TxtGhOwner.Text.Trim()
             Repo = $ui.TxtGhRepo.Text.Trim()
             Branch = if ($ui.TxtGhBranch.Text.Trim()) { $ui.TxtGhBranch.Text.Trim() } else { 'main' }
             FilePath = $pPath
             Profile = $p
+            ProfileName = $profName
             Token = $tok
         } -ScriptBlock {
             param($State, $ArgsMap)
             return (Push-SMGitHubProfile -Owner $ArgsMap.Owner -Repo $ArgsMap.Repo -FilePath $ArgsMap.FilePath -Profile $ArgsMap.Profile -Token $ArgsMap.Token -Branch $ArgsMap.Branch)
         } -OnComplete {
             param($State)
-            & $showNotify "Профіль «$($p.name)» відправлено до GitHub." 'Success'
+            & $showNotify "Профіль «$($State.Context.ProfileName)» відправлено до GitHub." 'Success'
         } -OnError {
             param($State)
             & $showNotify "Помилка відправки в GitHub: $($State.Error)" 'Error'

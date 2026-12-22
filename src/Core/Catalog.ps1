@@ -1,4 +1,4 @@
-# Core\Catalog.ps1 — робота з JSON-каталогом програм і користувацькими джерелами
+﻿# Core\Catalog.ps1 — робота з JSON-каталогом програм і користувацькими джерелами
 
 function Test-SMCatalogEntry {
     param([Parameter(Mandatory = $true)]$Entry)

@@ -1,4 +1,4 @@
-# UI\MainWindow.ps1 — контролер WPF-інтерфейсу Software Manager (Windows PowerShell 5.1)
+﻿# UI\MainWindow.ps1 — контролер WPF-інтерфейсу Software Manager (Windows PowerShell 5.1)
 
 function Start-SMSoftwareManagerUI {
     param(

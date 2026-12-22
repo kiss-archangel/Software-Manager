@@ -1,4 +1,4 @@
-﻿# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
+# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $here
@@ -25,12 +25,20 @@ foreach ($rel in @(
 }
 
 Describe 'PowerShell 5.1 Syntax & Encoding' {
-    It 'All .ps1 files have UTF-8 BOM and parse cleanly in PS 5.1' {
+    It 'Start.ps1 is pure ASCII without BOM (for irm | iex), other .ps1 files have UTF-8 BOM, and all parse cleanly' {
         $psFiles = Get-ChildItem -Path $repoRoot -Filter '*.ps1' -Recurse -File
         $psFiles.Count | Should BeGreaterThan 10
+        $startPath = [System.IO.Path]::GetFullPath((Join-Path $repoRoot 'scripts\Start.ps1'))
         foreach ($f in $psFiles) {
             $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
-            ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) | Should Be $true
+            $full = [System.IO.Path]::GetFullPath($f.FullName)
+            $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+            if ([string]::Equals($full, $startPath, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $hasBom | Should Be $false
+                ($bytes | Where-Object { $_ -gt 127 }).Count | Should Be 0
+            } else {
+                $hasBom | Should Be $true
+            }
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errors) | Out-Null

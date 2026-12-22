@@ -1,0 +1,669 @@
+{
+    "navigation":  {
+                       "settingsTabs":  [
+                                            {
+                                                "id":  "General",
+                                                "label":  "Загальні",
+                                                "visible":  true,
+                                                "order":  0
+                                            },
+                                            {
+                                                "id":  "Interface",
+                                                "label":  "Інтерфейс",
+                                                "visible":  true,
+                                                "order":  1
+                                            },
+                                            {
+                                                "id":  "Profiles",
+                                                "label":  "Профілі",
+                                                "visible":  true,
+                                                "order":  2
+                                            },
+                                            {
+                                                "id":  "Backups",
+                                                "label":  "Резервні копії",
+                                                "visible":  true,
+                                                "order":  3
+                                            },
+                                            {
+                                                "id":  "GitHub",
+                                                "label":  "GitHub Sync",
+                                                "visible":  true,
+                                                "order":  4
+                                            },
+                                            {
+                                                "id":  "Logs",
+                                                "label":  "Журнал",
+                                                "visible":  true,
+                                                "order":  5
+                                            }
+                                        ],
+                       "mainTabs":  [
+                                        {
+                                            "id":  "Home",
+                                            "label":  "Home",
+                                            "visible":  true,
+                                            "order":  0
+                                        },
+                                        {
+                                            "id":  "Catalog",
+                                            "label":  "Catalog",
+                                            "visible":  true,
+                                            "order":  1
+                                        },
+                                        {
+                                            "id":  "Installed",
+                                            "label":  "Installed Apps",
+                                            "visible":  true,
+                                            "order":  2
+                                        },
+                                        {
+                                            "id":  "Updates",
+                                            "label":  "Updates",
+                                            "visible":  false,
+                                            "order":  3
+                                        },
+                                        {
+                                            "id":  "Downloads",
+                                            "label":  "Downloads",
+                                            "visible":  true,
+                                            "order":  4
+                                        },
+                                        {
+                                            "id":  "Settings",
+                                            "label":  "Settings \u0026 Logs",
+                                            "visible":  true,
+                                            "order":  5
+                                        }
+                                    ]
+                   },
+    "theme":  "Dark",
+    "schemaVersion":  1,
+    "verifyAuthenticode":  true,
+    "syncedAt":  "2026-12-22T17:15:09.3326846+02:00",
+    "preferWinGet":  true,
+    "verifySha256WhenProvided":  true,
+    "trustedDomains":  [
+                           "github.com",
+                           "objects.githubusercontent.com",
+                           "releases.githubusercontent.com",
+                           "www.7-zip.org",
+                           "7-zip.org",
+                           "code.visualstudio.com",
+                           "update.code.visualstudio.com",
+                           "git-scm.com",
+                           "dl.google.com",
+                           "download.mozilla.org",
+                           "get.videolan.org",
+                           "notepad-plus-plus.org",
+                           "www.voidtools.com",
+                           "nodejs.org",
+                           "www.python.org",
+                           "download.jetbrains.com",
+                           "cdn.akamai.steamstatic.com",
+                           "discord.com",
+                           "telegram.org",
+                           "desktop.telegram.org",
+                           "keepassxc.org",
+                           "www.bitwarden.com",
+                           "vault.bitwarden.com",
+                           "obsproject.com",
+                           "cdn-fastly.obsproject.com",
+                           "www.sumatrapdfreader.org",
+                           "www.hwinfo.com",
+                           "www.fosshub.com",
+                           "files.pythonhosted.org"
+                       ],
+    "downloadTimeoutSeconds":  300,
+    "defaultInstallMode":  "Silent",
+    "catalogCategories":  [
+                              {
+                                  "id":  "Browsers",
+                                  "label":  "Browsers",
+                                  "visible":  false,
+                                  "order":  0,
+                                  "deleted":  true
+                              },
+                              {
+                                  "id":  "Communication",
+                                  "label":  "Communication",
+                                  "visible":  false,
+                                  "order":  1,
+                                  "deleted":  true
+                              },
+                              {
+                                  "id":  "Gaming",
+                                  "label":  "Gaming",
+                                  "visible":  false,
+                                  "order":  2,
+                                  "deleted":  true
+                              },
+                              {
+                                  "id":  "Media",
+                                  "label":  "Media",
+                                  "visible":  false,
+                                  "order":  3,
+                                  "deleted":  true
+                              },
+                              {
+                                  "id":  "Office",
+                                  "label":  "Office",
+                                  "visible":  false,
+                                  "order":  4,
+                                  "deleted":  true
+                              },
+                              {
+                                  "id":  "Security",
+                                  "label":  "Security",
+                                  "visible":  false,
+                                  "order":  5,
+                                  "deleted":  true
+                              },
+                              {
+                                  "id":  "System",
+                                  "label":  "System",
+                                  "visible":  false,
+                                  "order":  6,
+                                  "deleted":  true
+                              },
+                              {
+                                  "id":  "Utilities",
+                                  "label":  "Utilities",
+                                  "visible":  false,
+                                  "order":  7,
+                                  "deleted":  true
+                              },
+                              {
+                                  "id":  "Програми",
+                                  "label":  "Програми",
+                                  "visible":  false,
+                                  "order":  8,
+                                  "deleted":  true
+                              },
+                              {
+                                  "id":  "Драйвера",
+                                  "label":  "Драйвера",
+                                  "visible":  false,
+                                  "order":  9,
+                                  "deleted":  true
+                              }
+                          ],
+    "hiddenCatalogIds":  [
+                             "everything",
+                             "notepadplusplus",
+                             "powertoys",
+                             "firefox",
+                             "windows-terminal",
+                             "brave",
+                             "sumatrapdf",
+                             "jetbrains-toolbox",
+                             "git",
+                             "vscode",
+                             "python3",
+                             "nodejs-lts",
+                             "docker-desktop",
+                             "postman",
+                             "slack",
+                             "keepassxc",
+                             "hwinfo",
+                             "rufus",
+                             "sysinternals-autoruns",
+                             "epic-games",
+                             "libreoffice",
+                             "telegram"
+                         ],
+    "customSources":  [
+                          {
+                              "id":  "jellyfin",
+                              "name":  "Jellyfin Server",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "Jellyfin.Server",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://jellyfin.org/downloads/windows/",
+                              "officialUrl":  "https://jellyfin.org/",
+                              "installerType":  "exe",
+                              "supportsSilent":  false,
+                              "silentArgs":  "",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "winget",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "Jellyfin Server"
+                                          ]
+                          },
+                          {
+                              "id":  "3utools",
+                              "name":  "3uTools",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://url.3u.com/zmAJjyaa",
+                              "officialUrl":  "https://www.3u.com/",
+                              "installerType":  "exe",
+                              "supportsSilent":  false,
+                              "silentArgs":  "",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "manual",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "3uTools"
+                                          ]
+                          },
+                          {
+                              "id":  "anydesk",
+                              "name":  "AnyDesk",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "AnyDesk.AnyDesk",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://download.anydesk.com/AnyDesk.exe",
+                              "officialUrl":  "https://anydesk.com/",
+                              "installerType":  "exe",
+                              "supportsSilent":  true,
+                              "silentArgs":  "--install \"C:\\Program Files (x86)\\AnyDesk\" --silent",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "winget",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "AnyDesk"
+                                          ]
+                          },
+                          {
+                              "id":  "capcut",
+                              "name":  "CapCut",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "ByteDance.CapCut",
+                              "sourceType":  "winget",
+                              "downloadUrl":  "",
+                              "officialUrl":  "https://www.capcut.com/",
+                              "installerType":  "exe",
+                              "supportsSilent":  true,
+                              "silentArgs":  "/silent_install=1",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "winget",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "CapCut"
+                                          ]
+                          },
+                          {
+                              "id":  "govee-desktop",
+                              "name":  "Govee Desktop",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://d1f2504ijhdyjw.cloudfront.net/upgrade-pack/b937b40c0d44cf3270d0feec5c538bbb/GoveeDesktop2.40.80.exe",
+                              "officialUrl":  "https://desktop.govee.com/",
+                              "installerType":  "exe",
+                              "supportsSilent":  false,
+                              "silentArgs":  "",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "manual",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "Govee Desktop"
+                                          ]
+                          },
+                          {
+                              "id":  "lianli-lconnect3",
+                              "name":  "L-Connect 3",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "LianLi.LConnect3",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://lianli-update-2025.lianli-cn.com/L3_CX/20261210-L-Connect%203-x64-v2.2.1-864eae7d.exe",
+                              "officialUrl":  "https://lian-li.com/l-connect3/",
+                              "installerType":  "exe",
+                              "supportsSilent":  false,
+                              "silentArgs":  "",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "winget",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "L-Connect 3"
+                                          ]
+                          },
+                          {
+                              "id":  "playstation-accessories",
+                              "name":  "PlayStation Accessories",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://fwupdater.dl.playstation.net/fwupdater/PlayStationAccessoriesInstaller.exe",
+                              "officialUrl":  "https://controller.dl.playstation.net/controller/lang/en/2100004.html",
+                              "installerType":  "exe",
+                              "supportsSilent":  true,
+                              "silentArgs":  "/S",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "manual",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "PlayStation Accessories"
+                                          ]
+                          },
+                          {
+                              "id":  "qbittorrent",
+                              "name":  "qBittorrent",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "qBittorrent.qBittorrent",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://www.fosshub.com/qBittorrent.html",
+                              "officialUrl":  "https://www.qbittorrent.org/",
+                              "installerType":  "exe",
+                              "supportsSilent":  true,
+                              "silentArgs":  "/S",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "winget",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "qBittorrent"
+                                          ]
+                          },
+                          {
+                              "id":  "razer-synapse-4",
+                              "name":  "Razer Synapse",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "RazerInc.RazerInstaller.Synapse4",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://rzr.to/synapse-4-pc-download?_gl=1*ywap5l*_gcl_au*MjA5NzMyNDcxNy4xNzk3OTUxMDA5",
+                              "officialUrl":  "https://www.razer.com/synapse-4",
+                              "installerType":  "exe",
+                              "supportsSilent":  false,
+                              "silentArgs":  "",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "winget",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "Razer Synapse"
+                                          ]
+                          },
+                          {
+                              "id":  "clearvpn",
+                              "name":  "ClearVPN",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://clearvpn.com/windows/",
+                              "officialUrl":  "https://clearvpn.com/ua/",
+                              "installerType":  "exe",
+                              "supportsSilent":  false,
+                              "silentArgs":  "",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "manual",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "ClearVPN"
+                                          ]
+                          },
+                          {
+                              "id":  "camo-studio",
+                              "name":  "Camo Studio",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "ReincubateLtd.CamoStudio",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://reincubate.com/res/labs/camo/camo-windows-latest.msi",
+                              "officialUrl":  "https://camo.com/studio",
+                              "installerType":  "msi",
+                              "supportsSilent":  true,
+                              "silentArgs":  "/quiet /norestart",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "winget",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "Camo Studio"
+                                          ]
+                          },
+                          {
+                              "id":  "batteryhub",
+                              "name":  "BatteryHub",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/releases/latest",
+                              "officialUrl":  "https://github.com/krisgfx9/Wireless-Device-Battery-Monitor",
+                              "installerType":  "exe",
+                              "supportsSilent":  false,
+                              "silentArgs":  "",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "manual",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "BatteryHub"
+                                          ]
+                          },
+                          {
+                              "id":  "lampa-desktop",
+                              "name":  "Lampa Desktop",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://github.com/GideonWhite1029/lampa-desktop/releases/download/v1.6.1/Lampa-1.6.1.Setup.exe",
+                              "officialUrl":  "https://github.com/GideonWhite1029/lampa-desktop",
+                              "installerType":  "exe",
+                              "supportsSilent":  false,
+                              "silentArgs":  "",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "manual",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "Lampa Desktop"
+                                          ]
+                          },
+                          {
+                              "id":  "recordly",
+                              "name":  "Recordly",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "Webadderall.Recordly",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://github.com/webadderallorg/Recordly/releases/download/v1.4.0/Recordly-windows-x64.exe",
+                              "officialUrl":  "https://recordly.dev/",
+                              "installerType":  "exe",
+                              "supportsSilent":  true,
+                              "silentArgs":  "/S",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "winget",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "Recordly"
+                                          ]
+                          },
+                          {
+                              "id":  "logitech-g-hub",
+                              "name":  "Logitech G HUB",
+                              "description":  "Користувацьке джерело програми.",
+                              "category":  "Utilities",
+                              "publisher":  "Custom",
+                              "wingetId":  "Logitech.GHUB",
+                              "sourceType":  "direct",
+                              "downloadUrl":  "https://download01.logi.com/web/ftp/pub/techsupport/gaming/lghub_installer.exe",
+                              "officialUrl":  "https://www.logitechg.com/en-us/software/ghub",
+                              "installerType":  "exe",
+                              "supportsSilent":  true,
+                              "silentArgs":  "--silent",
+                              "interactiveArgs":  "",
+                              "architectures":  [
+                                                    "x64",
+                                                    "arm64",
+                                                    "x86"
+                                                ],
+                              "updateSource":  {
+                                                   "type":  "winget",
+                                                   "repo":  "",
+                                                   "url":  "",
+                                                   "note":  "Користувацьке джерело."
+                                               },
+                              "aliases":  [
+                                              "Logitech G HUB"
+                                          ]
+                          }
+                      ],
+    "portableDirectory":  "%LOCALAPPDATA%\\SoftwareManager\\Portable",
+    "skipInstalledByDefault":  true,
+    "syncedFromHost":  "DESKTOP-UC6QBN9",
+    "maxConcurrentDownloads":  2,
+    "downloadDirectory":  "%LOCALAPPDATA%\\SoftwareManager\\Downloads",
+    "lastSelectedProfile":  "essential",
+    "allowUnverifiedDownloads":  false,
+    "logRetentionDays":  30,
+    "github":  {
+                   "settingsSyncPath":  "config/user-settings.sync.json",
+                   "credentialTarget":  "SoftwareManager:GitHubToken",
+                   "branch":  "main",
+                   "owner":  "kiss-archangel",
+                   "repo":  "Software-Manager",
+                   "profilesPath":  "profiles",
+                   "useAuthenticatedRequests":  false
+               }
+}

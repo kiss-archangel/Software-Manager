@@ -86,8 +86,8 @@ function Start-SMSoftwareManagerUI {
         'BtnHomeOpenLog','HomeRecentLogsList','TxtHomeNoLogs',
         'TxtCatalogSearch','CategoryPillsPanel','CmbCatalogCategory','CmbCatalogSource','CmbCatalogInstaller','ChkCatalogSilentOnly','BtnCatalogAddCustom',
         'BtnCatalogCheckVersions','BtnCatalogSelectAll','BtnCatalogClearSel','CmbCatalogInstallMode','ChkCatalogSkipInstalled','TxtCatalogCount',
-        'BtnCatalogOpenSite','BtnCatalogDownload','BtnCatalogInstall','GridCatalog',
-        'InspectorTitle','InspectorArch','InspectorDesc','InspectorInstalledVer','InspectorLatestVer','InspectorWinGetId','InspectorPublisher','InspectorSource','InspectorSilent','InspectorArgs','InspectorAdmin','BtnInspectorInstall',
+        'BtnCatalogOpenSite','BtnCatalogDownload','BtnCatalogInstall','BtnCatalogUninstall','GridCatalog',
+        'InspectorTitle','InspectorArch','InspectorDesc','InspectorInstalledVer','InspectorLatestVer','InspectorWinGetId','InspectorPublisher','InspectorSource','InspectorSilent','InspectorArgs','InspectorAdmin','BtnInspectorInstall','BtnInspectorUninstall',
         'KpiInstalledTotal','KpiInstalledMatched','KpiInstalledAmbiguous','KpiInstalledProtected',
         'TxtInstalledSearch','CmbInstalledFilter','ChkShowSystemComponents','ChkIncludeAppx','TxtInstalledCount',
         'BtnInstalledScan','BtnInstalledUninstall','GridInstalled',
@@ -500,6 +500,13 @@ function Start-SMSoftwareManagerUI {
         $ui.InspectorArgs.Text = if ($e.silentArgs) { $e.silentArgs } else { '—' }
         $ui.InspectorAdmin.Text = if ($e.requiresAdmin -eq $true) { 'Потрібні (Admin)' } elseif ($e.requiresAdmin -eq $false) { 'Не потрібні (User)' } else { 'Залежить від пакета' }
         $ui.BtnInspectorInstall.Content = "Встановити $($e.name)"
+        if ($sel.InstalledApp) {
+            $ui.BtnInspectorUninstall.Content = "Видалити $($e.name)"
+            $ui.BtnInspectorUninstall.IsEnabled = (-not $sel.InstalledApp.IsCriticalWindows)
+            $ui.BtnInspectorUninstall.Visibility = 'Visible'
+        } else {
+            $ui.BtnInspectorUninstall.Visibility = 'Collapsed'
+        }
     }
 
     $refreshCatalogGrid = {
@@ -584,6 +591,7 @@ function Start-SMSoftwareManagerUI {
                 BadgeFg          = $badgeFg
                 Description      = $item.description
                 Entry            = $item
+                InstalledApp     = $matchedInst
             })
         }
         $ui.TxtCatalogCount.Text = "Показано: $($app.CatalogRows.Count)"
@@ -1364,6 +1372,75 @@ function Start-SMSoftwareManagerUI {
         & $refreshCatalogGrid
     })
     $ui.GridCatalog.Add_SelectionChanged({ & $updateInspector })
+    $openUninstallModal = {
+        param([object[]]$Targets)
+        $selected = @($Targets | Where-Object { $null -ne $_ })
+        if ($selected.Count -eq 0) {
+            & $showNotify 'Оберіть встановлену програму для видалення. Якщо статус не оновлено — натисніть «Оновити стан».' 'Warning'
+            return
+        }
+        $blocked = @($selected | Where-Object { $_.IsCriticalWindows })
+        if ($blocked.Count -gt 0) {
+            & $showNotify "Видалення заблоковано: $($blocked[0].Name) — $($blocked[0].CriticalReason)" 'Error'
+            return
+        }
+        $elems = New-Object System.Collections.Generic.List[System.Windows.UIElement]
+        $elems.Add((& $makeText "Буде видалено наступні програми ($($selected.Count)). Ця дія незворотна:" 13 'DangerBrush' 'SemiBold' 8))
+        foreach ($s in $selected) {
+            $elems.Add((& $makeText "• $($s.Name) ($($s.Version)) — $($s.Publisher) [$($s.Source)]" 12.5 'TextPrimary' 'Normal' 4))
+        }
+        & $showModal -Title 'Підтвердження видалення' -Elements $elems.ToArray() -ConfirmText "Видалити ($($selected.Count))" -Context @{ Apps = $selected } -OnConfirm {
+            param($Ctx)
+            if (Test-SMTaskGroupRunning -TaskManager $app.TaskManager -Group 'uninstall') {
+                & $showNotify 'Інша операція видалення вже виконується.' 'Warning'
+                return
+            }
+            $null = Start-SMAsyncTask -TaskManager $app.TaskManager -Name 'Видалення програм' -Group 'uninstall' -AppRoot $app.AppRoot -Arguments @{
+                Apps     = $Ctx.Apps
+                DataRoot = $app.DataRoot
+            } -ScriptBlock {
+                param($State, $ArgsMap)
+                $ok = 0; $fail = 0
+                $removed = New-Object System.Collections.Generic.List[object]
+                $errors = New-Object System.Collections.Generic.List[string]
+                foreach ($a in @($ArgsMap.Apps)) {
+                    if ($State.CancelRequested) { break }
+                    $State.Message = "Видалення $($a.Name)..."
+                    $r = Invoke-SMAppUninstall -InstalledApp $a -UserConfirmed $true -CancelState $State -DataRoot $ArgsMap.DataRoot
+                    if ($r.Success) {
+                        $ok++
+                        $removed.Add($a)
+                    } else {
+                        $fail++
+                        $errors.Add("$($a.Name): $($r.Message)")
+                    }
+                }
+                return [PSCustomObject]@{ Ok = $ok; Fail = $fail; Removed = $removed.ToArray(); Errors = $errors.ToArray() }
+            } -OnComplete {
+                param($State)
+                $rem = @($State.Result.Removed)
+                if ($rem.Count -gt 0) {
+                    $app.InstalledApps = @($app.InstalledApps | Where-Object {
+                        $cur = $_
+                        $wasRemoved = $false
+                        foreach ($rm in $rem) {
+                            if ([object]::ReferenceEquals($cur, $rm) -or ($cur.CatalogId -and $cur.CatalogId -eq $rm.CatalogId -and $cur.Name -eq $rm.Name)) {
+                                $wasRemoved = $true; break
+                            }
+                        }
+                        -not $wasRemoved
+                    })
+                    & $refreshInstalledGrid
+                    & $refreshCatalogGrid
+                    & $refreshKpis
+                }
+                & $refreshLogsGrid
+                $errTxt = if (@($State.Result.Errors).Count -gt 0) { " Деталі: $($State.Result.Errors -join ' | ')" } else { '' }
+                & $showNotify "Видалення завершено: успішно $($State.Result.Ok), помилок $($State.Result.Fail).$errTxt" $(if ($State.Result.Fail -eq 0) { 'Success' } else { 'Warning' })
+            }
+        }
+    }
+
     $ui.BtnInspectorInstall.Add_Click({
         $sel = $ui.GridCatalog.SelectedItem
         if (-not $sel -and $app.CatalogRows.Count -gt 0) { $sel = $app.CatalogRows[0] }
@@ -1371,6 +1448,27 @@ function Start-SMSoftwareManagerUI {
         $mode = if ($ui.CmbCatalogInstallMode.SelectedItem) { [string]$ui.CmbCatalogInstallMode.SelectedItem.Content } else { 'Silent' }
         $skip = ($ui.ChkCatalogSkipInstalled.IsChecked -eq $true)
         & $openInstallPlanModal -Programs @($sel.Entry) -Mode $mode -SkipInstalled $skip -Title "Встановлення: $($sel.Entry.name)"
+    })
+    $ui.BtnInspectorUninstall.Add_Click({
+        $sel = $ui.GridCatalog.SelectedItem
+        if (-not $sel -and $app.CatalogRows.Count -gt 0) { $sel = $app.CatalogRows[0] }
+        if (-not $sel -or -not $sel.InstalledApp) {
+            & $showNotify 'Ця програма не виявлена як встановлена на ПК. Натисніть «Оновити стан» для сканування.' 'Warning'
+            return
+        }
+        & $openUninstallModal -Targets @($sel.InstalledApp)
+    })
+    $ui.BtnCatalogUninstall.Add_Click({
+        $checked = @($app.CatalogRows | Where-Object { $_.IsSelected })
+        if ($checked.Count -eq 0 -and $ui.GridCatalog.SelectedItem) {
+            $checked = @($ui.GridCatalog.SelectedItem)
+        }
+        $targets = @($checked | Where-Object { $null -ne $_.InstalledApp } | ForEach-Object { $_.InstalledApp })
+        if ($targets.Count -eq 0) {
+            & $showNotify 'Серед вибраних у каталозі немає встановлених програм (або ще не виконано сканування ПК).' 'Warning'
+            return
+        }
+        & $openUninstallModal -Targets $targets
     })
     $ui.CmbCatalogSource.Add_SelectionChanged({ & $refreshCatalogGrid })
     $ui.CmbCatalogInstaller.Add_SelectionChanged({ & $refreshCatalogGrid })
@@ -1520,41 +1618,7 @@ function Start-SMSoftwareManagerUI {
         if ($selected.Count -eq 0 -and $ui.GridInstalled.SelectedItem) {
             $selected = @($ui.GridInstalled.SelectedItem.Raw)
         }
-        if ($selected.Count -eq 0) {
-            & $showNotify 'Оберіть програму для видалення.' 'Warning'
-            return
-        }
-        $blocked = @($selected | Where-Object { $_.IsCriticalWindows })
-        if ($blocked.Count -gt 0) {
-            & $showNotify "Видалення заблоковано: $($blocked[0].Name) — $($blocked[0].CriticalReason)" 'Error'
-            return
-        }
-        $elems = New-Object System.Collections.Generic.List[System.Windows.UIElement]
-        $elems.Add((& $makeText "Буде видалено наступні програми ($($selected.Count)). Ця дія незворотна:" 13 'DangerBrush' 'SemiBold' 8))
-        foreach ($s in $selected) {
-            $elems.Add((& $makeText "• $($s.Name) ($($s.Version)) — $($s.Publisher) [$($s.Source)]" 12.5 'TextPrimary' 'Normal' 4))
-        }
-        & $showModal -Title 'Підтвердження видалення' -Elements $elems.ToArray() -ConfirmText "Видалити ($($selected.Count))" -Context @{ Apps = $selected } -OnConfirm {
-            param($Ctx)
-            $null = Start-SMAsyncTask -TaskManager $app.TaskManager -Name 'Видалення програм' -Group 'uninstall' -AppRoot $app.AppRoot -Arguments @{
-                Apps     = $Ctx.Apps
-                DataRoot = $app.DataRoot
-            } -ScriptBlock {
-                param($State, $ArgsMap)
-                $ok = 0; $fail = 0
-                foreach ($a in @($ArgsMap.Apps)) {
-                    if ($State.CancelRequested) { break }
-                    $State.Message = "Видалення $($a.Name)..."
-                    $r = Invoke-SMAppUninstall -InstalledApp $a -UserConfirmed $true -CancelState $State -DataRoot $ArgsMap.DataRoot
-                    if ($r.Success) { $ok++ } else { $fail++ }
-                }
-                return [PSCustomObject]@{ Ok = $ok; Fail = $fail }
-            } -OnComplete {
-                param($State)
-                & $refreshLogsGrid
-                & $showNotify "Видалення завершено: успішно $($State.Result.Ok), помилок $($State.Result.Fail). Натисніть «Оновити стан» для актуалізації." $(if ($State.Result.Fail -eq 0) { 'Success' } else { 'Warning' })
-            }
-        }
+        & $openUninstallModal -Targets $selected
     })
 
     # --- Прив'язка Updates ---

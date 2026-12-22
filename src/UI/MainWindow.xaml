@@ -928,6 +928,7 @@
                                             <ComboBoxItem Content="Interactive"/>
                                         </ComboBox>
                                         <Button x:Name="BtnCatalogAddCustom" Content="Джерело вручну" Style="{StaticResource BtnSecondary}" Margin="0,0,8,4"/>
+                                        <Button x:Name="BtnCatalogUninstall" Content="Видалити вибрані" Style="{StaticResource BtnDanger}" Margin="0,0,8,4"/>
                                         <Button x:Name="BtnCatalogInstall" Content="Встановити вибрані" Style="{StaticResource BtnPrimary}" Margin="0,0,0,4"/>
                                     </StackPanel>
                                 </Grid>
@@ -1057,6 +1058,7 @@
                                     </Border>
 
                                     <Button x:Name="BtnInspectorInstall" Content="Встановити вибрану програму" Style="{StaticResource BtnPrimary}" Margin="0,0,0,8"/>
+                                    <Button x:Name="BtnInspectorUninstall" Content="Видалити з ПК" Style="{StaticResource BtnDanger}" Margin="0,0,0,8" Visibility="Collapsed"/>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>

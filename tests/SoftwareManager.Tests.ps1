@@ -1,4 +1,4 @@
-# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
+﻿# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $here

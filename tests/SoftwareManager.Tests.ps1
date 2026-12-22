@@ -70,6 +70,14 @@ Describe 'JSON Files Validation' {
         }
     }
 
+    It 'Hides removed catalog IDs when loading catalog' {
+        $full = Load-SMCatalog -CatalogPath (Join-Path $repoRoot 'catalog\programs.json')
+        $filtered = Load-SMCatalog -CatalogPath (Join-Path $repoRoot 'catalog\programs.json') -HiddenIds @('7zip', 'rufus')
+        @($filtered).Count | Should Be (@($full).Count - 2)
+        (Get-SMCatalogEntryById -Catalog $filtered -Id '7zip') | Should Be $null
+        (Get-SMCatalogEntryById -Catalog $filtered -Id 'rufus') | Should Be $null
+    }
+
     It 'All bundled profiles reference valid catalog IDs' {
         $catalog = Load-SMCatalog -CatalogPath (Join-Path $repoRoot 'catalog\programs.json')
         $profiles = Load-SMProfiles -BundledProfilesDir (Join-Path $repoRoot 'profiles') -DataRoot (Join-Path $env:TEMP "sm-test-none-$([guid]::NewGuid().ToString('N'))")

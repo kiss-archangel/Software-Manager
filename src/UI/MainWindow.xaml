@@ -8,7 +8,11 @@
         Background="{DynamicResource BgPrimary}"
         Foreground="{DynamicResource TextPrimary}"
         FontFamily="Segoe UI"
-        FontSize="12.5">
+        FontSize="12.5"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
 
     <Window.Resources>
         <ResourceDictionary>
@@ -235,6 +239,7 @@
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="FontSize" Value="12.5"/>
                 <Setter Property="FontWeight" Value="Medium"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="RadioButton">
@@ -242,7 +247,7 @@
                                     Background="{TemplateBinding Background}"
                                     CornerRadius="18"
                                     Padding="{TemplateBinding Padding}">
-                                <ContentPresenter VerticalAlignment="Center"/>
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -659,23 +664,31 @@
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="NavUpdates" Tag="Updates" Style="{StaticResource NavButton}" GroupName="MainNav">
-                        <Grid Width="178">
-                            <StackPanel Orientation="Horizontal">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Path Data="{StaticResource IconUpdates}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0"/>
-                                <TextBlock x:Name="NavLabelUpdates" Text="Updates"/>
+                                <TextBlock x:Name="NavLabelUpdates" Text="Updates" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
-                            <Border x:Name="BadgeUpdatesNav" Background="{DynamicResource AccentBrush}" CornerRadius="9" Padding="6,1" HorizontalAlignment="Right" Visibility="Collapsed">
+                            <Border x:Name="BadgeUpdatesNav" Grid.Column="1" Background="{DynamicResource AccentBrush}" CornerRadius="9" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
                                 <TextBlock x:Name="TxtUpdatesBadgeNav" Text="0" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
                             </Border>
                         </Grid>
                     </RadioButton>
                     <RadioButton x:Name="NavDownloads" Tag="Downloads" Style="{StaticResource NavButton}" GroupName="MainNav">
-                        <Grid Width="178">
-                            <StackPanel Orientation="Horizontal">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Path Data="{StaticResource IconDownloads}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0"/>
-                                <TextBlock x:Name="NavLabelDownloads" Text="Downloads"/>
+                                <TextBlock x:Name="NavLabelDownloads" Text="Downloads" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
-                            <Border x:Name="BadgeDownloadsNav" Background="{DynamicResource InfoBrush}" CornerRadius="9" Padding="6,1" HorizontalAlignment="Right" Visibility="Collapsed">
+                            <Border x:Name="BadgeDownloadsNav" Grid.Column="1" Background="{DynamicResource InfoBrush}" CornerRadius="9" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
                                 <TextBlock x:Name="TxtDownloadsBadgeNav" Text="0" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
                             </Border>
                         </Grid>
@@ -928,24 +941,28 @@
                                             <ComboBoxItem Content="Interactive"/>
                                         </ComboBox>
                                         <Button x:Name="BtnCatalogAddCustom" Content="Джерело вручну" Style="{StaticResource BtnSecondary}" Margin="0,0,8,4"/>
-                                        <Button x:Name="BtnCatalogUninstall" Content="Видалити вибрані" Style="{StaticResource BtnDanger}" Margin="0,0,8,4"/>
+                                        <Button x:Name="BtnCatalogUninstall" Content="Видалити з ПК" Style="{StaticResource BtnDanger}" Margin="0,0,8,4" ToolTip="Видалити вибрані встановлені програми з Windows"/>
                                         <Button x:Name="BtnCatalogInstall" Content="Встановити вибрані" Style="{StaticResource BtnPrimary}" Margin="0,0,0,4"/>
                                     </StackPanel>
                                 </Grid>
 
                                 <!-- Secondary compact filter strip -->
                                 <Grid Grid.Row="1" Margin="0,8,0,0">
-                                    <WrapPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Категорія:" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="2,0,6,0"/>
-                                        <ComboBox x:Name="CmbCatalogCategory" Width="135" Margin="0,0,10,0"/>
-                                        <TextBlock Text="Джерело:" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <ComboBox x:Name="CmbCatalogSource" Width="120" Margin="0,0,10,0"/>
-                                        <TextBlock Text="Тип:" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <ComboBox x:Name="CmbCatalogInstaller" Width="95" Margin="0,0,12,0"/>
-                                        <CheckBox x:Name="ChkCatalogSilentOnly" Content="Тільки тихий режим" Margin="0,0,12,0"/>
-                                        <CheckBox x:Name="ChkCatalogSkipInstalled" Content="Пропускати встановлені" IsChecked="True"/>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="Категорія:" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="2,0,6,4"/>
+                                        <ComboBox x:Name="CmbCatalogCategory" Width="130" Margin="0,0,10,4"/>
+                                        <TextBlock Text="Джерело:" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                        <ComboBox x:Name="CmbCatalogSource" Width="115" Margin="0,0,10,4"/>
+                                        <TextBlock Text="Тип:" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                        <ComboBox x:Name="CmbCatalogInstaller" Width="90" Margin="0,0,12,4"/>
+                                        <CheckBox x:Name="ChkCatalogSilentOnly" Content="Тільки тихий режим" Margin="0,0,12,4"/>
+                                        <CheckBox x:Name="ChkCatalogSkipInstalled" Content="Пропускати встановлені" IsChecked="True" Margin="0,0,0,4"/>
                                     </WrapPanel>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock x:Name="TxtCatalogCount" Text="0 програм" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                         <Button x:Name="BtnCatalogCheckVersions" Content="Перевірити версії" Style="{StaticResource BtnSecondary}" Padding="11,4" FontSize="11" Margin="0,0,6,0"/>
                                         <Button x:Name="BtnCatalogSelectAll" Content="Вибрати всі" Style="{StaticResource BtnSecondary}" Padding="11,4" FontSize="11" Margin="0,0,6,0"/>
@@ -1009,11 +1026,15 @@
                             <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,10">
-                                        <StackPanel>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                             <TextBlock Text="ДЕТАЛІ ПАКЕТА" FontSize="10" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}"/>
                                             <TextBlock x:Name="InspectorTitle" Text="Оберіть програму" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                                         </StackPanel>
-                                        <Border Background="{DynamicResource BgCardSub}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <Border Grid.Column="1" Background="{DynamicResource BgCardSub}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="8,3" VerticalAlignment="Top">
                                             <TextBlock x:Name="InspectorArch" Text="x64" FontSize="10.5" FontFamily="Consolas" Foreground="{DynamicResource TextSecondary}"/>
                                         </Border>
                                     </Grid>
@@ -1023,42 +1044,75 @@
                                     <Border Background="{DynamicResource BgCardSub}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,0,14">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,7">
-                                                <TextBlock Text="Встановлена версія" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
-                                                <TextBlock x:Name="InspectorInstalledVer" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="Встановлена версія" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0"/>
+                                                <TextBlock x:Name="InspectorInstalledVer" Grid.Column="1" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" TextWrapping="Wrap"/>
                                             </Grid>
                                             <Grid Margin="0,0,0,7">
-                                                <TextBlock Text="Остання доступна" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
-                                                <TextBlock x:Name="InspectorLatestVer" Text="—" FontSize="11" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="Остання доступна" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0"/>
+                                                <TextBlock x:Name="InspectorLatestVer" Grid.Column="1" Text="—" FontSize="11" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" TextAlignment="Right" TextWrapping="Wrap"/>
                                             </Grid>
                                             <Grid Margin="0,0,0,7">
-                                                <TextBlock Text="WinGet ID" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
-                                                <TextBlock x:Name="InspectorWinGetId" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="WinGet ID" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0"/>
+                                                <TextBlock x:Name="InspectorWinGetId" Grid.Column="1" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" TextWrapping="Wrap"/>
                                             </Grid>
                                             <Grid Margin="0,0,0,7">
-                                                <TextBlock Text="Видавець" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
-                                                <TextBlock x:Name="InspectorPublisher" Text="—" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="Видавець" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0"/>
+                                                <TextBlock x:Name="InspectorPublisher" Grid.Column="1" Text="—" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" TextWrapping="Wrap"/>
                                             </Grid>
                                             <Grid Margin="0,0,0,7">
-                                                <TextBlock Text="Формат / Джерело" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
-                                                <TextBlock x:Name="InspectorSource" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="Формат / Джерело" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0"/>
+                                                <TextBlock x:Name="InspectorSource" Grid.Column="1" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" TextWrapping="Wrap"/>
                                             </Grid>
                                             <Grid Margin="0,0,0,7">
-                                                <TextBlock Text="Тихий режим" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
-                                                <TextBlock x:Name="InspectorSilent" Text="—" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Right"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="Тихий режим" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0"/>
+                                                <TextBlock x:Name="InspectorSilent" Grid.Column="1" Text="—" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" TextAlignment="Right" TextWrapping="Wrap"/>
                                             </Grid>
                                             <Grid Margin="0,0,0,7">
-                                                <TextBlock Text="Аргументи" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
-                                                <TextBlock x:Name="InspectorArgs" Text="—" FontSize="10.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxWidth="185"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="Аргументи" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0"/>
+                                                <TextBlock x:Name="InspectorArgs" Grid.Column="1" Text="—" FontSize="10.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" TextWrapping="Wrap"/>
                                             </Grid>
                                             <Grid>
-                                                <TextBlock Text="Адмін-права" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
-                                                <TextBlock x:Name="InspectorAdmin" Text="—" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="Адмін-права" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0"/>
+                                                <TextBlock x:Name="InspectorAdmin" Grid.Column="1" Text="—" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" TextWrapping="Wrap"/>
                                             </Grid>
                                         </StackPanel>
                                     </Border>
 
                                     <Button x:Name="BtnInspectorInstall" Content="Встановити вибрану програму" Style="{StaticResource BtnPrimary}" Margin="0,0,0,8"/>
                                     <Button x:Name="BtnInspectorUninstall" Content="Видалити з ПК" Style="{StaticResource BtnDanger}" Margin="0,0,0,8" Visibility="Collapsed"/>
+                                    <Button x:Name="BtnInspectorRemoveFromCatalog" Content="Прибрати з каталогу" Style="{StaticResource BtnSecondary}" Margin="0,0,0,8" ToolTip="Видалити програму лише зі списку каталогу (без видалення з ПК)"/>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -1118,20 +1172,24 @@
 
                         <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="14,11" Margin="0,0,0,14">
                             <Grid>
-                                <WrapPanel VerticalAlignment="Center">
-                                    <TextBox x:Name="TxtInstalledSearch" Style="{StaticResource InputBox}" Width="240" Margin="0,0,10,0" ToolTip="Пошук встановлених програм"/>
-                                    <ComboBox x:Name="CmbInstalledFilter" Width="195" Margin="0,0,12,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <TextBox x:Name="TxtInstalledSearch" Style="{StaticResource InputBox}" Width="220" Margin="0,0,10,4" ToolTip="Пошук встановлених програм"/>
+                                    <ComboBox x:Name="CmbInstalledFilter" Width="190" Margin="0,0,12,4">
                                         <ComboBoxItem Content="Усі програми" Tag="All" IsSelected="True"/>
                                         <ComboBoxItem Content="Зіставлені з каталогом" Tag="Matched"/>
                                         <ComboBoxItem Content="Неоднозначні збіги" Tag="Ambiguous"/>
                                         <ComboBoxItem Content="Невідомі (поза каталогом)" Tag="Unmatched"/>
                                         <ComboBoxItem Content="Захищені системні" Tag="Critical"/>
                                     </ComboBox>
-                                    <CheckBox x:Name="ChkShowSystemComponents" Content="Системні компоненти" Margin="0,0,12,0"/>
-                                    <CheckBox x:Name="ChkIncludeAppx" Content="AppX / MSIX" Margin="0,0,12,0"/>
-                                    <TextBlock x:Name="TxtInstalledCount" Text="Не скановано" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                    <CheckBox x:Name="ChkShowSystemComponents" Content="Системні компоненти" Margin="0,0,12,4"/>
+                                    <CheckBox x:Name="ChkIncludeAppx" Content="AppX / MSIX" Margin="0,0,12,4"/>
+                                    <TextBlock x:Name="TxtInstalledCount" Text="Не скановано" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,0,4"/>
                                 </WrapPanel>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button x:Name="BtnInstalledScan" Content="Сканувати систему" Style="{StaticResource BtnPrimary}" Margin="0,0,8,0"/>
                                     <Button x:Name="BtnInstalledUninstall" Content="Видалити вибрані" Style="{StaticResource BtnDanger}"/>
                                 </StackPanel>
@@ -1199,20 +1257,24 @@
 
                         <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="14,11" Margin="0,0,0,14">
                             <Grid>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button x:Name="BtnUpdatesCheck" Content="Перевірити оновлення" Style="{StaticResource BtnPrimary}" Margin="0,0,10,0"/>
-                                    <ComboBox x:Name="CmbUpdatesFilter" Width="185" Margin="0,0,10,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <Button x:Name="BtnUpdatesCheck" Content="Перевірити оновлення" Style="{StaticResource BtnPrimary}" Margin="0,0,10,4"/>
+                                    <ComboBox x:Name="CmbUpdatesFilter" Width="185" Margin="0,0,10,4">
                                         <ComboBoxItem Content="Доступні оновлення" Tag="UpdateAvailable" IsSelected="True"/>
                                         <ComboBoxItem Content="Перевірка недоступна" Tag="CheckUnavailable"/>
                                         <ComboBoxItem Content="Оновлено" Tag="UpToDate"/>
                                         <ComboBoxItem Content="Усі записи" Tag="All"/>
                                     </ComboBox>
-                                    <ComboBox x:Name="CmbUpdatesMode" Width="120" Margin="0,0,12,0">
+                                    <ComboBox x:Name="CmbUpdatesMode" Width="120" Margin="0,0,0,4">
                                         <ComboBoxItem Content="Silent" IsSelected="True"/>
                                         <ComboBoxItem Content="Interactive"/>
                                     </ComboBox>
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                </WrapPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button x:Name="BtnUpdatesOpenSite" Content="Офіційний сайт" Style="{StaticResource BtnSecondary}" Margin="0,0,8,0"/>
                                     <Button x:Name="BtnUpdatesSelected" Content="Оновити вибрані" Style="{StaticResource BtnSecondary}" Margin="0,0,8,0"/>
                                     <Button x:Name="BtnUpdatesAll" Content="Оновити всі" Style="{StaticResource BtnContrast}"/>
@@ -1288,12 +1350,12 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBox x:Name="TxtDownloadUrl" Style="{StaticResource InputBox}" Width="420" Margin="0,0,8,0" ToolTip="Пряме HTTPS посилання на інсталятор з довіреного джерела"/>
-                                    <Button x:Name="BtnDownloadAddUrl" Content="Додати в чергу" Style="{StaticResource BtnPrimary}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBox x:Name="TxtDownloadUrl" Grid.Column="0" Style="{StaticResource InputBox}" Margin="0,0,8,0" ToolTip="Пряме HTTPS посилання на інсталятор з довіреного джерела"/>
+                                <Button x:Name="BtnDownloadAddUrl" Grid.Column="1" Content="Додати в чергу" Style="{StaticResource BtnPrimary}"/>
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button x:Name="BtnDownloadsOpenFolder" Content="Відкрити папку" Style="{StaticResource BtnSecondary}" Margin="0,0,8,0"/>
                                     <Button x:Name="BtnDownloadsRetry" Content="Повторити" Style="{StaticResource BtnSecondary}" Margin="0,0,8,0"/>
                                     <Button x:Name="BtnDownloadsClear" Content="Очистити завершені" Style="{StaticResource BtnSecondary}"/>
@@ -1411,11 +1473,15 @@
 
                                 <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,14">
                                     <Grid>
-                                        <StackPanel VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
                                             <TextBlock Text="Налаштування вкладок та підвкладок" FontSize="14.5" FontWeight="SemiBold"/>
-                                            <TextBlock Text="Приховуйте, перейменовуйте та змінюйте порядок пунктів меню. «Settings» та «Інтерфейс» залишаються видимими для безпеки." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                                            <TextBlock Text="Приховуйте, перейменовуйте та змінюйте порядок пунктів меню. «Settings» та «Інтерфейс» залишаються видимими для безпеки." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button x:Name="BtnInterfaceReset" Content="Скинути" Style="{StaticResource BtnSecondary}" Margin="0,0,8,0"/>
                                             <Button x:Name="BtnInterfaceSave" Content="Застосувати та зберегти" Style="{StaticResource BtnPrimary}"/>
                                         </StackPanel>
@@ -1508,23 +1574,31 @@
                                         <Border DockPanel.Dock="Top" Padding="18,14" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
                                             <StackPanel>
                                                 <Grid>
-                                                    <StackPanel>
-                                                        <TextBlock x:Name="TxtProfileDetailName" Text="Оберіть профіль" FontSize="16" FontWeight="SemiBold"/>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                                        <TextBlock x:Name="TxtProfileDetailName" Text="Оберіть профіль" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                                         <TextBlock x:Name="TxtProfileDetailDesc" Text="" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                                     </StackPanel>
-                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                                                         <Button x:Name="BtnProfileEdit" Content="Редагувати" Style="{StaticResource BtnSecondary}" Margin="0,0,6,0"/>
                                                         <Button x:Name="BtnProfileDelete" Content="Видалити" Style="{StaticResource BtnDanger}"/>
                                                     </StackPanel>
                                                 </Grid>
                                                 <Grid Margin="0,12,0,0">
-                                                    <WrapPanel>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <WrapPanel Grid.Column="0" Margin="0,0,10,0">
                                                         <Button x:Name="BtnProfileAddProgram" Content="+ Додати програму" Style="{StaticResource BtnPrimary}" Margin="0,0,6,4"/>
                                                         <Button x:Name="BtnProfileRemovePrograms" Content="Видалити з профілю" Style="{StaticResource BtnDanger}" Margin="0,0,10,4"/>
                                                         <Button x:Name="BtnProfileRestoreWizard" Content="Порівняти та відновити" Style="{StaticResource BtnSecondary}" Margin="0,0,6,4"/>
                                                         <Button x:Name="BtnProfileInstallSelected" Content="Встановити вибрані" Style="{StaticResource BtnSecondary}" Margin="0,0,0,4"/>
                                                     </WrapPanel>
-                                                    <TextBlock x:Name="TxtProfileProgCount" Text="" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="TxtProfileProgCount" Grid.Column="1" Text="" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                                                 </Grid>
                                             </StackPanel>
                                         </Border>
@@ -1663,9 +1737,13 @@
                                 </Grid.RowDefinitions>
                                 <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="14,11" Margin="0,0,0,14">
                                     <Grid>
-                                        <WrapPanel VerticalAlignment="Center">
-                                            <TextBox x:Name="TxtLogSearch" Style="{StaticResource InputBox}" Width="220" Margin="0,0,8,0" ToolTip="Пошук у журналі"/>
-                                            <ComboBox x:Name="CmbLogOperation" Width="135" Margin="0,0,8,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <TextBox x:Name="TxtLogSearch" Style="{StaticResource InputBox}" Width="210" Margin="0,0,8,4" ToolTip="Пошук у журналі"/>
+                                            <ComboBox x:Name="CmbLogOperation" Width="130" Margin="0,0,8,4">
                                                 <ComboBoxItem Content="All" IsSelected="True"/>
                                                 <ComboBoxItem Content="Install"/>
                                                 <ComboBoxItem Content="Update"/>
@@ -1675,7 +1753,7 @@
                                                 <ComboBoxItem Content="Detection"/>
                                                 <ComboBoxItem Content="Recovery"/>
                                             </ComboBox>
-                                            <ComboBox x:Name="CmbLogResult" Width="120" Margin="0,0,8,0">
+                                            <ComboBox x:Name="CmbLogResult" Width="115" Margin="0,0,8,4">
                                                 <ComboBoxItem Content="All" IsSelected="True"/>
                                                 <ComboBoxItem Content="Success"/>
                                                 <ComboBoxItem Content="Warning"/>
@@ -1683,9 +1761,9 @@
                                                 <ComboBoxItem Content="Cancelled"/>
                                                 <ComboBoxItem Content="Info"/>
                                             </ComboBox>
-                                            <Button x:Name="BtnLogRefresh" Content="Оновити" Style="{StaticResource BtnSecondary}"/>
+                                            <Button x:Name="BtnLogRefresh" Content="Оновити" Style="{StaticResource BtnSecondary}" Margin="0,0,0,4"/>
                                         </WrapPanel>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button x:Name="BtnLogExport" Content="Експорт у TXT" Style="{StaticResource BtnPrimary}" Margin="0,0,8,0"/>
                                             <Button x:Name="BtnLogClear" Content="Очистити" Style="{StaticResource BtnDanger}"/>
                                         </StackPanel>

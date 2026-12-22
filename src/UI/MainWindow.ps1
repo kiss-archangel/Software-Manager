@@ -1,4 +1,4 @@
-# UI\MainWindow.ps1 — контролер WPF-інтерфейсу Software Manager (Windows PowerShell 5.1)
+﻿# UI\MainWindow.ps1 — контролер WPF-інтерфейсу Software Manager (Windows PowerShell 5.1)
 
 function Start-SMSoftwareManagerUI {
     param(
@@ -19,7 +19,7 @@ function Start-SMSoftwareManagerUI {
     $settings = Load-SMSettings -DefaultSettingsPath $defaultSettingsPath -DataRoot $dataRoot
     $null = Invoke-SMLogRetention -RetentionDays ([int]$settings.logRetentionDays) -DataRoot $dataRoot
 
-    $catalog = Load-SMCatalog -CatalogPath $catalogPath -CustomSources $settings.customSources
+    $catalog = Load-SMCatalog -CatalogPath $catalogPath -CustomSources $settings.customSources -HiddenIds $settings.hiddenCatalogIds
     $profiles = Load-SMProfiles -BundledProfilesDir $bundledProfilesDir -DataRoot $dataRoot
 
     # Стан застосунку
@@ -87,7 +87,7 @@ function Start-SMSoftwareManagerUI {
         'TxtCatalogSearch','CategoryPillsPanel','CmbCatalogCategory','CmbCatalogSource','CmbCatalogInstaller','ChkCatalogSilentOnly','BtnCatalogAddCustom',
         'BtnCatalogCheckVersions','BtnCatalogSelectAll','BtnCatalogClearSel','CmbCatalogInstallMode','ChkCatalogSkipInstalled','TxtCatalogCount',
         'BtnCatalogOpenSite','BtnCatalogDownload','BtnCatalogInstall','BtnCatalogUninstall','GridCatalog',
-        'InspectorTitle','InspectorArch','InspectorDesc','InspectorInstalledVer','InspectorLatestVer','InspectorWinGetId','InspectorPublisher','InspectorSource','InspectorSilent','InspectorArgs','InspectorAdmin','BtnInspectorInstall','BtnInspectorUninstall',
+        'InspectorTitle','InspectorArch','InspectorDesc','InspectorInstalledVer','InspectorLatestVer','InspectorWinGetId','InspectorPublisher','InspectorSource','InspectorSilent','InspectorArgs','InspectorAdmin','BtnInspectorInstall','BtnInspectorUninstall','BtnInspectorRemoveFromCatalog',
         'KpiInstalledTotal','KpiInstalledMatched','KpiInstalledAmbiguous','KpiInstalledProtected',
         'TxtInstalledSearch','CmbInstalledFilter','ChkShowSystemComponents','ChkIncludeAppx','TxtInstalledCount',
         'BtnInstalledScan','BtnInstalledUninstall','GridInstalled',
@@ -484,6 +484,7 @@ function Start-SMSoftwareManagerUI {
             $ui.InspectorSilent.Text = '—'
             $ui.InspectorArgs.Text = '—'
             $ui.InspectorAdmin.Text = '—'
+            $ui.BtnInspectorRemoveFromCatalog.Visibility = 'Collapsed'
             return
         }
         $e = $sel.Entry
@@ -501,12 +502,14 @@ function Start-SMSoftwareManagerUI {
         $ui.InspectorAdmin.Text = if ($e.requiresAdmin -eq $true) { 'Потрібні (Admin)' } elseif ($e.requiresAdmin -eq $false) { 'Не потрібні (User)' } else { 'Залежить від пакета' }
         $ui.BtnInspectorInstall.Content = "Встановити $($e.name)"
         if ($sel.InstalledApp) {
-            $ui.BtnInspectorUninstall.Content = "Видалити $($e.name)"
+            $ui.BtnInspectorUninstall.Content = "Видалити $($e.name) з ПК"
             $ui.BtnInspectorUninstall.IsEnabled = (-not $sel.InstalledApp.IsCriticalWindows)
             $ui.BtnInspectorUninstall.Visibility = 'Visible'
         } else {
             $ui.BtnInspectorUninstall.Visibility = 'Collapsed'
         }
+        $ui.BtnInspectorRemoveFromCatalog.IsEnabled = $true
+        $ui.BtnInspectorRemoveFromCatalog.Visibility = 'Visible'
     }
 
     $refreshCatalogGrid = {
@@ -1458,6 +1461,33 @@ function Start-SMSoftwareManagerUI {
         }
         & $openUninstallModal -Targets @($sel.InstalledApp)
     })
+    $ui.BtnInspectorRemoveFromCatalog.Add_Click({
+        $sel = $ui.GridCatalog.SelectedItem
+        if (-not $sel -and $app.CatalogRows.Count -gt 0) { $sel = $app.CatalogRows[0] }
+        if (-not $sel -or -not $sel.Entry) {
+            & $showNotify 'Оберіть програму в каталозі.' 'Warning'
+            return
+        }
+        $entry = $sel.Entry
+        & $showModal -Title 'Прибрати програму з каталогу' -Elements @(
+            (& $makeText "Видалити «$($entry.name)» зі списку каталогу програми?" 13 'TextPrimary' 'SemiBold' 6),
+            (& $makeText "Сама програма НЕ буде видалена з вашого ПК — вона лише зникне з каталогу Software Manager. Ви зможете будь-коли додати її знову через «Джерело вручну»." 12 'TextSecondary' 'Normal' 0)
+        ) -ConfirmText 'Прибрати з каталогу' -Context @{ Entry = $entry } -OnConfirm {
+            param($Ctx)
+            $idLower = ([string]$Ctx.Entry.id).ToLowerInvariant()
+            $customList = @($app.Settings.customSources | Where-Object { $_ -and ([string]$_.id).ToLowerInvariant() -ne $idLower })
+            $app.Settings.customSources = $customList
+            $hiddenList = @($app.Settings.hiddenCatalogIds | ForEach-Object { ([string]$_).ToLowerInvariant() } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
+            if ($hiddenList -notcontains $idLower) { $hiddenList += $idLower }
+            $app.Settings.hiddenCatalogIds = @($hiddenList)
+            [void](Save-SMSettings -Settings $app.Settings -DataRoot $app.DataRoot)
+            $app.Catalog = Load-SMCatalog -CatalogPath $app.CatalogPath -CustomSources $app.Settings.customSources -HiddenIds $app.Settings.hiddenCatalogIds
+            & $populateCatalogFilters
+            & $refreshCatalogGrid
+            & $refreshKpis
+            & $showNotify "Програму «$($Ctx.Entry.name)» прибрано з каталогу." 'Info'
+        }
+    })
     $ui.BtnCatalogUninstall.Add_Click({
         $checked = @($app.CatalogRows | Where-Object { $_.IsSelected })
         if ($checked.Count -eq 0 -and $ui.GridCatalog.SelectedItem) {
@@ -1601,10 +1631,13 @@ function Start-SMSoftwareManagerUI {
             $list = @($app.Settings.customSources | Where-Object { $_ -and $_.id -ne $id })
             $list += $newObj
             $app.Settings.customSources = $list
+            $idLower = $id.ToLowerInvariant()
+            $app.Settings.hiddenCatalogIds = @($app.Settings.hiddenCatalogIds | Where-Object { ([string]$_).ToLowerInvariant() -ne $idLower })
             [void](Save-SMSettings -Settings $app.Settings -DataRoot $app.DataRoot)
-            $app.Catalog = Load-SMCatalog -CatalogPath $app.CatalogPath -CustomSources $app.Settings.customSources
+            $app.Catalog = Load-SMCatalog -CatalogPath $app.CatalogPath -CustomSources $app.Settings.customSources -HiddenIds $app.Settings.hiddenCatalogIds
             & $populateCatalogFilters
             & $refreshCatalogGrid
+            & $refreshKpis
             & $showNotify "Збережено користувацьке джерело «$name»." 'Success'
         }
     })
@@ -2049,7 +2082,7 @@ function Start-SMSoftwareManagerUI {
             & $applyNavigation
             & $loadSettingsIntoUi
             & $refreshStatusBadges
-            $app.Catalog = Load-SMCatalog -CatalogPath $app.CatalogPath -CustomSources $app.Settings.customSources
+            $app.Catalog = Load-SMCatalog -CatalogPath $app.CatalogPath -CustomSources $app.Settings.customSources -HiddenIds $app.Settings.hiddenCatalogIds
             & $populateCatalogFilters
             & $refreshCatalogGrid
             & $showNotify 'Налаштування успішно синхронізовано з GitHub та застосовано.' 'Success'

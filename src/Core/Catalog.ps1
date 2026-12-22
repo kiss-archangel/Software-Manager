@@ -100,11 +100,18 @@ function ConvertTo-SMCatalogObject {
 function Load-SMCatalog {
     param(
         [Parameter(Mandatory = $true)][string]$CatalogPath,
-        $CustomSources = @()
+        $CustomSources = @(),
+        $HiddenIds = @()
     )
     $doc = Read-SMJsonFile -Path $CatalogPath
     $list = New-Object System.Collections.Generic.List[object]
     $seenIds = @{}
+    $hiddenSet = @{}
+    foreach ($hid in @($HiddenIds)) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$hid)) {
+            $hiddenSet[([string]$hid).Trim().ToLowerInvariant()] = $true
+        }
+    }
 
     $programs = @()
     if ($doc.PSObject.Properties['programs'] -and $doc.programs) {
@@ -113,10 +120,12 @@ function Load-SMCatalog {
 
     foreach ($raw in $programs) {
         $entry = ConvertTo-SMCatalogObject -Raw $raw
+        $entryKey = $entry.id.ToLowerInvariant()
+        if (-not [string]::IsNullOrWhiteSpace($entryKey) -and $hiddenSet.ContainsKey($entryKey)) { continue }
         $validation = Test-SMCatalogEntry -Entry $entry
         $entry.validationErrors = $validation.Errors
-        if (-not [string]::IsNullOrWhiteSpace($entry.id)) {
-            $seenIds[$entry.id.ToLowerInvariant()] = $list.Count
+        if (-not [string]::IsNullOrWhiteSpace($entryKey)) {
+            $seenIds[$entryKey] = $list.Count
         }
         $list.Add($entry)
     }
@@ -125,10 +134,11 @@ function Load-SMCatalog {
     foreach ($custom in @($CustomSources)) {
         if ($null -eq $custom) { continue }
         $entry = ConvertTo-SMCatalogObject -Raw $custom
+        $key = $entry.id.ToLowerInvariant()
+        if (-not [string]::IsNullOrWhiteSpace($key) -and $hiddenSet.ContainsKey($key)) { continue }
         $entry.isCustomSource = $true
         $validation = Test-SMCatalogEntry -Entry $entry
         $entry.validationErrors = $validation.Errors
-        $key = $entry.id.ToLowerInvariant()
         if (-not [string]::IsNullOrWhiteSpace($key) -and $seenIds.ContainsKey($key)) {
             $list[$seenIds[$key]] = $entry
         } else {

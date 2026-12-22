@@ -1,34 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Темна тема -->
-    <SolidColorBrush x:Key="BgPrimary" Color="#0F141C"/>
-    <SolidColorBrush x:Key="BgSidebar" Color="#131A24"/>
-    <SolidColorBrush x:Key="BgCard" Color="#1A2332"/>
-    <SolidColorBrush x:Key="BgCardHover" Color="#222E42"/>
-    <SolidColorBrush x:Key="BgInput" Color="#111824"/>
-    <SolidColorBrush x:Key="BgElevated" Color="#202B3D"/>
-    <SolidColorBrush x:Key="BgOverlay" Color="#B0070B11"/>
+    <!-- tenonUI Dark Theme (matched to HTML mockups) -->
+    <SolidColorBrush x:Key="BgPrimary" Color="#0B0D11"/>
+    <SolidColorBrush x:Key="BgHeader" Color="#0B0D11"/>
+    <SolidColorBrush x:Key="BgSidebar" Color="#11141A"/>
+    <SolidColorBrush x:Key="BgCard" Color="#161A22"/>
+    <SolidColorBrush x:Key="BgCardSub" Color="#11141A"/>
+    <SolidColorBrush x:Key="BgCardHover" Color="#1E2430"/>
+    <SolidColorBrush x:Key="BgInput" Color="#11141A"/>
+    <SolidColorBrush x:Key="BgElevated" Color="#1C212C"/>
+    <SolidColorBrush x:Key="BgOverlay" Color="#B805070A"/>
 
-    <SolidColorBrush x:Key="BorderSubtle" Color="#263347"/>
-    <SolidColorBrush x:Key="BorderStrong" Color="#374963"/>
+    <SolidColorBrush x:Key="BorderSubtle" Color="#242A36"/>
+    <SolidColorBrush x:Key="BorderStrong" Color="#323B4D"/>
 
-    <SolidColorBrush x:Key="TextPrimary" Color="#F1F5F9"/>
-    <SolidColorBrush x:Key="TextSecondary" Color="#94A3B8"/>
-    <SolidColorBrush x:Key="TextMuted" Color="#64748B"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#FAFAFA"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#9CA3AF"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#6B7280"/>
     <SolidColorBrush x:Key="TextOnAccent" Color="#FFFFFF"/>
 
-    <SolidColorBrush x:Key="AccentBrush" Color="#3B82F6"/>
-    <SolidColorBrush x:Key="AccentHoverBrush" Color="#2563EB"/>
-    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1E3A5F"/>
+    <!-- Inverted Contrast (Logo / Primary Neutral Pill) -->
+    <SolidColorBrush x:Key="ContrastBg" Color="#FAFAFA"/>
+    <SolidColorBrush x:Key="ContrastFg" Color="#09090B"/>
+    <SolidColorBrush x:Key="ContrastHoverBg" Color="#E4E4E7"/>
 
-    <SolidColorBrush x:Key="SuccessBrush" Color="#22C55E"/>
-    <SolidColorBrush x:Key="SuccessSoftBrush" Color="#143326"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#1D88FE"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#0E74E8"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1A2C44"/>
+
+    <SolidColorBrush x:Key="SuccessBrush" Color="#10B981"/>
+    <SolidColorBrush x:Key="SuccessSoftBrush" Color="#122B24"/>
     <SolidColorBrush x:Key="WarningBrush" Color="#F59E0B"/>
-    <SolidColorBrush x:Key="WarningSoftBrush" Color="#3B2B11"/>
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="#2E2311"/>
     <SolidColorBrush x:Key="DangerBrush" Color="#EF4444"/>
-    <SolidColorBrush x:Key="DangerSoftBrush" Color="#3C191B"/>
-    <SolidColorBrush x:Key="InfoBrush" Color="#38BDF8"/>
-    <SolidColorBrush x:Key="InfoSoftBrush" Color="#112E42"/>
-    <SolidColorBrush x:Key="RowAltBrush" Color="#161E2C"/>
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#2E1618"/>
+    <SolidColorBrush x:Key="InfoBrush" Color="#1D88FE"/>
+    <SolidColorBrush x:Key="InfoSoftBrush" Color="#16273B"/>
+    <SolidColorBrush x:Key="RowAltBrush" Color="#131720"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#2E3647"/>
 </ResourceDictionary>

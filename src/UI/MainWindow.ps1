@@ -1,4 +1,4 @@
-﻿# UI\MainWindow.ps1 — контролер WPF-інтерфейсу Software Manager (Windows PowerShell 5.1)
+# UI\MainWindow.ps1 — контролер WPF-інтерфейсу Software Manager (Windows PowerShell 5.1)
 
 function Start-SMSoftwareManagerUI {
     param(
@@ -68,23 +68,29 @@ function Start-SMSoftwareManagerUI {
     # Мапінг усіх іменованих елементів
     $ui = @{}
     foreach ($name in @(
-        'TxtWinGetBadge','TxtAdminBadge','TxtArchBadge','BtnThemeToggle','TxtThemeToggle',
+        'DotWinGetStatus','TxtWinGetBadge','TxtAdminBadge','TxtArchBadge','BtnThemeToggle','TxtThemeToggle',
         'NavHome','NavCatalog','NavInstalled','NavUpdates','NavDownloads','NavSettings',
         'BadgeUpdatesNav','TxtUpdatesBadgeNav','BadgeDownloadsNav','TxtDownloadsBadgeNav',
-        'TxtPageTitle','TxtPageSubtitle','GlobalProgressPanel','TxtGlobalProgress','BarGlobalProgress','BtnCancelGlobalTask',
+        'TxtPageTitle','TxtPageSubtitle','GlobalProgressPanel','TxtGlobalProgress','BarGlobalProgress','BtnCancelGlobalTask','BtnHeaderRefresh',
         'NotificationBanner','TxtNotification','BtnCloseNotification',
         'ViewHome','ViewCatalog','ViewInstalled','ViewUpdates','ViewDownloads','TabSettings',
         'RecoveryResumeBanner','TxtRecoveryResumeInfo','BtnResumeRecovery','BtnDiscardRecovery',
-        'KpiCatalogCount','KpiInstalledCount','KpiMatchedInfo','KpiUpdatesCount','KpiUpdatesInfo','KpiDownloadsCount',
+        'KpiCatalogCount','KpiInstalledCount','KpiMatchedInfo','KpiUpdatesCount','KpiUpdatesInfo','KpiDownloadsCount','KpiHomeSubDownloads',
+        'TxtQueueTitle','TxtQueueCounter','HomeQueueList','BtnToggleDone','HomeDoneHeaderText','PanelHomeDone','HomeDoneList',
+        'HomeQueueProfileCombo','BtnHomeQueueCompare','BtnHomeQueueInstall','TxtSafetyMode',
         'BtnQuickScan','BtnQuickCheckUpdates','BtnQuickRestore','BtnQuickOpenCatalog','BtnQuickOpenDownloads',
         'BtnHomeManageProfiles','HomeProfilesList','BtnHomeOpenLog','HomeRecentLogsList','TxtHomeNoLogs',
-        'TxtCatalogSearch','CmbCatalogCategory','CmbCatalogSource','CmbCatalogInstaller','ChkCatalogSilentOnly','BtnCatalogAddCustom',
+        'TxtCatalogSearch','CategoryPillsPanel','CmbCatalogCategory','CmbCatalogSource','CmbCatalogInstaller','ChkCatalogSilentOnly','BtnCatalogAddCustom',
         'BtnCatalogSelectAll','BtnCatalogClearSel','CmbCatalogInstallMode','ChkCatalogSkipInstalled','TxtCatalogCount',
         'BtnCatalogOpenSite','BtnCatalogDownload','BtnCatalogInstall','GridCatalog',
+        'InspectorTitle','InspectorArch','InspectorDesc','InspectorWinGetId','InspectorPublisher','InspectorSource','InspectorSilent','InspectorArgs','InspectorAdmin','BtnInspectorInstall',
+        'KpiInstalledTotal','KpiInstalledMatched','KpiInstalledAmbiguous','KpiInstalledProtected',
         'TxtInstalledSearch','CmbInstalledFilter','ChkShowSystemComponents','ChkIncludeAppx','TxtInstalledCount',
         'BtnInstalledScan','BtnInstalledUninstall','GridInstalled',
+        'KpiUpdatesAvailable','KpiUpdatesUpToDate','KpiUpdatesUnknown','KpiUpdatesCheckedAt',
         'BtnUpdatesCheck','CmbUpdatesFilter','CmbUpdatesMode','BtnUpdatesOpenSite','BtnUpdatesSelected','BtnUpdatesAll',
         'TxtUpdatesSummary','GridUpdates',
+        'KpiDlTotal','KpiDlActive','KpiDlCompleted','KpiDlFailed',
         'TxtDownloadUrl','BtnDownloadAddUrl','BtnDownloadsOpenFolder','BtnDownloadsRetry','BtnDownloadsClear','GridDownloads',
         'CmbSettingTheme','TxtSettingDownloadDir','BtnBrowseDownloadDir','TxtSettingPortableDir','CmbSettingInstallMode',
         'ChkSettingPreferWinGet','ChkSettingSkipInstalled','ChkSettingVerifyAuth','ChkSettingVerifySha','TxtSettingTrustedDomains','BtnSaveSettings',
@@ -94,7 +100,7 @@ function Start-SMSoftwareManagerUI {
         'TxtGhOwner','TxtGhRepo','TxtGhBranch','TxtGhProfilesPath','BtnGhSaveConfig',
         'TxtGhTokenStatus','PwdGhToken','BtnGhSaveToken','BtnGhRemoveToken',
         'BtnGhListProfiles','BtnGhPullProfile','BtnGhPushProfile','GridGhProfiles',
-        'TxtLogSearch','CmbLogOperation','CmbLogResult','BtnLogRefresh','BtnLogExport','BtnLogClear','GridLogs',
+        'TxtLogSearch','CmbLogOperation','CmbLogResult','BtnLogRefresh','BtnLogExport','BtnLogClear','TxtLogCount','GridLogs',
         'ModalOverlay','ModalTitle','ModalBody','ModalBtnCancel','ModalBtnConfirm'
     )) {
         $ctrl = $window.FindName($name)
@@ -121,7 +127,7 @@ function Start-SMSoftwareManagerUI {
             $merged.Add($newDict)
         }
         $app.Settings.theme = $ThemeName
-        $ui.TxtThemeToggle.Text = if ($ThemeName -eq 'Dark') { 'Світла тема' } else { 'Темна тема' }
+        $ui.TxtThemeToggle.Text = 'Тема (Light / Dark)'
     }
 
     $showNotify = {
@@ -207,10 +213,95 @@ function Start-SMSoftwareManagerUI {
     # --- Оновлення представлень ---
 
     $refreshStatusBadges = {
-        $ui.TxtWinGetBadge.Text = if ($app.WinGetAvailable) { 'WinGet: доступний ✓' } else { 'WinGet: не знайдено' }
-        $ui.TxtWinGetBadge.Foreground = if ($app.WinGetAvailable) { $window.FindResource('SuccessBrush') } else { $window.FindResource('WarningBrush') }
-        $ui.TxtAdminBadge.Text = if ($app.IsAdmin) { 'Режим: Адміністратор' } else { 'Режим: Користувач' }
-        $ui.TxtArchBadge.Text = "Архітектура: $($app.SysArch)"
+        $ui.TxtWinGetBadge.Text = if ($app.WinGetAvailable) { 'Ready' } else { 'Missing' }
+        $wgBrush = if ($app.WinGetAvailable) { $window.FindResource('SuccessBrush') } else { $window.FindResource('WarningBrush') }
+        $ui.TxtWinGetBadge.Foreground = $wgBrush
+        if ($ui.DotWinGetStatus) { $ui.DotWinGetStatus.Fill = $wgBrush }
+        $ui.TxtAdminBadge.Text = if ($app.IsAdmin) { 'PS 5.1 • Admin' } else { 'PS 5.1 • User' }
+        $ui.TxtArchBadge.Text = "$($app.SysArch)"
+        if ($ui.TxtSafetyMode) {
+            $ui.TxtSafetyMode.Text = if ($app.Settings.defaultInstallMode -eq 'Interactive') { 'Interactive' } else { 'SilentIfSupported' }
+        }
+    }
+
+    $refreshHomeQueue = {
+        $selProf = $ui.HomeQueueProfileCombo.SelectedItem
+        if (-not $selProf -and @($app.Profiles).Count -gt 0) {
+            $selProf = @($app.Profiles | Where-Object { $_.id -eq 'my-programs' } | Select-Object -First 1)
+            if (-not $selProf) { $selProf = $app.Profiles[0] }
+            $ui.HomeQueueProfileCombo.SelectedItem = $selProf
+        }
+        if (-not $selProf) {
+            $ui.TxtQueueTitle.Text = 'Черга відновлення: немає профілю'
+            $ui.TxtQueueCounter.Text = '0 програм'
+            $ui.HomeQueueList.ItemsSource = @()
+            $ui.HomeDoneList.ItemsSource = @()
+            $ui.HomeDoneHeaderText.Text = '0 done — пропущено як вже встановлені'
+            return
+        }
+
+        $ui.TxtQueueTitle.Text = "Черга відновлення: $($selProf.name)"
+        $cmp = Compare-SMProfileWithInstalled -Profile $selProf -Catalog $app.Catalog -InstalledApps $app.InstalledApps
+        $queueItems = @()
+        $shownCount = 0
+        $accentBrush = $window.FindResource('AccentBrush')
+        $mutedBrush = $window.FindResource('TextMuted')
+        $warnBrush = $window.FindResource('WarningBrush')
+
+        foreach ($entry in @($cmp.ToInstall)) {
+            $shownCount++
+            if ($shownCount -le 6) {
+                $sub = if ($entry.wingetId) { "WinGet ($($entry.sourceType))" } elseif ($entry.sourceType -eq 'portable_zip') { 'Portable ZIP' } else { 'Пряме посилання' }
+                $queueItems += [PSCustomObject]@{
+                    Name       = $entry.name
+                    WinGetId   = if ($entry.wingetId) { $entry.wingetId } else { $entry.installerType.ToUpperInvariant() }
+                    SubText    = if ($shownCount -eq 1) { "Готово до встановлення • $sub" } else { "Очікує в черзі • $sub" }
+                    StatusText = if ($shownCount -eq 1) { 'Next' } else { 'Ready' }
+                    DotBrush   = if ($shownCount -eq 1) { $accentBrush } else { $mutedBrush }
+                }
+            }
+        }
+        foreach ($amb in @($cmp.Ambiguous)) {
+            $queueItems += [PSCustomObject]@{
+                Name       = $amb.Entry.name
+                WinGetId   = $amb.Entry.wingetId
+                SubText    = 'Неоднозначний збіг — перевірте перед встановленням'
+                StatusText = 'Ambiguous'
+                DotBrush   = $warnBrush
+            }
+        }
+        foreach ($man in @($cmp.ManualOnly)) {
+            $queueItems += [PSCustomObject]@{
+                Name       = $man.name
+                WinGetId   = 'manual'
+                SubText    = 'Лише ручне завантаження з офіційного сайту'
+                StatusText = 'Manual'
+                DotBrush   = $warnBrush
+            }
+        }
+        if ($queueItems.Count -eq 0) {
+            $queueItems += [PSCustomObject]@{
+                Name       = 'Усі програми профілю вже встановлено'
+                WinGetId   = ''
+                SubText    = 'Натисніть «Порівняти з ПК», щоб оновити стан'
+                StatusText = 'All set'
+                DotBrush   = $window.FindResource('SuccessBrush')
+            }
+        }
+
+        $doneItems = @()
+        foreach ($d in @($cmp.AlreadyInstalled)) {
+            $doneItems += [PSCustomObject]@{
+                Name     = $d.Entry.name
+                WinGetId = if ($d.Entry.wingetId) { $d.Entry.wingetId } else { '' }
+                Version  = if ($d.Installed.Version) { $d.Installed.Version } else { 'OK' }
+            }
+        }
+
+        $ui.HomeQueueList.ItemsSource = $queueItems
+        $ui.HomeDoneList.ItemsSource = $doneItems
+        $ui.HomeDoneHeaderText.Text = "$($doneItems.Count) done — пропущено як вже встановлені"
+        $ui.TxtQueueCounter.Text = "$($doneItems.Count) встановлено • $(@($cmp.ToInstall).Count) очікують"
     }
 
     $refreshHomeProfiles = {
@@ -219,7 +310,9 @@ function Start-SMSoftwareManagerUI {
             $cards += [PSCustomObject]@{
                 Id          = $p.id
                 Name        = $p.name
+                FileLabel   = "$($p.id).json"
                 Description = $p.description
+                ShortCount  = "$(@($p.programIds).Count) програм"
                 CountText   = "Програм у профілі: $(@($p.programIds).Count) | Режим: $($p.defaultMode)"
             }
         }
@@ -255,20 +348,68 @@ function Start-SMSoftwareManagerUI {
 
     $refreshKpis = {
         $ui.KpiCatalogCount.Text = [string]@($app.Catalog).Count
-        if (@($app.InstalledApps).Count -gt 0) {
-            $ui.KpiInstalledCount.Text = [string]@($app.InstalledApps).Count
+        $ui.KpiDownloadsCount.Text = [string]@($app.Profiles).Count
+
+        $totalInst = @($app.InstalledApps).Count
+        if ($totalInst -gt 0) {
+            $ui.KpiInstalledCount.Text = [string]$totalInst
             $matched = @($app.InstalledApps | Where-Object { $_.MatchStatus -eq 'Matched' }).Count
             $amb = @($app.InstalledApps | Where-Object { $_.MatchStatus -eq 'Ambiguous' }).Count
+            $prot = @($app.InstalledApps | Where-Object { $_.IsCriticalWindows }).Count
             $ui.KpiMatchedInfo.Text = "Зіставлено: $matched | Неоднозначних: $amb"
+            $ui.KpiInstalledTotal.Text = [string]$totalInst
+            $ui.KpiInstalledMatched.Text = [string]$matched
+            $ui.KpiInstalledAmbiguous.Text = [string]$amb
+            $ui.KpiInstalledProtected.Text = [string]$prot
         }
+
+        $dlTotal = $app.Downloads.Count
         $dlActive = @($app.Downloads | Where-Object { $_.Status -in @('Downloading', 'Queued') }).Count
-        $ui.KpiDownloadsCount.Text = [string]$app.Downloads.Count
+        $dlDone = @($app.Downloads | Where-Object { $_.Status -eq 'Completed' }).Count
+        $dlFail = @($app.Downloads | Where-Object { $_.Status -in @('Failed', 'Cancelled') }).Count
+        $ui.KpiHomeSubDownloads.Text = "Черга завантажень: $dlTotal"
+        $ui.KpiDlTotal.Text = [string]$dlTotal
+        $ui.KpiDlActive.Text = [string]$dlActive
+        $ui.KpiDlCompleted.Text = [string]$dlDone
+        $ui.KpiDlFailed.Text = [string]$dlFail
+
         if ($dlActive -gt 0) {
             $ui.TxtDownloadsBadgeNav.Text = [string]$dlActive
             $ui.BadgeDownloadsNav.Visibility = 'Visible'
         } else {
             $ui.BadgeDownloadsNav.Visibility = 'Collapsed'
         }
+    }
+
+    $updateInspector = {
+        $sel = $ui.GridCatalog.SelectedItem
+        if (-not $sel -and $app.CatalogRows.Count -gt 0) {
+            $sel = $app.CatalogRows[0]
+        }
+        if (-not $sel -or -not $sel.Entry) {
+            $ui.InspectorTitle.Text = 'Оберіть програму'
+            $ui.InspectorArch.Text = '—'
+            $ui.InspectorDesc.Text = 'Натисніть на рядок у каталозі, щоб переглянути параметри встановлення.'
+            $ui.InspectorWinGetId.Text = '—'
+            $ui.InspectorPublisher.Text = '—'
+            $ui.InspectorSource.Text = '—'
+            $ui.InspectorSilent.Text = '—'
+            $ui.InspectorArgs.Text = '—'
+            $ui.InspectorAdmin.Text = '—'
+            return
+        }
+        $e = $sel.Entry
+        $ui.InspectorTitle.Text = $e.name
+        $ui.InspectorArch.Text = if ($e.architectures -and @($e.architectures).Count -gt 0) { ($e.architectures -join ' / ') } else { 'x64' }
+        $ui.InspectorDesc.Text = if ($e.description) { $e.description } else { 'Опис відсутній.' }
+        $ui.InspectorWinGetId.Text = if ($e.wingetId) { $e.wingetId } else { '—' }
+        $ui.InspectorPublisher.Text = if ($e.publisher) { $e.publisher } else { '—' }
+        $ui.InspectorSource.Text = "$($e.installerType.ToUpperInvariant()) • $($e.sourceType)"
+        $ui.InspectorSilent.Text = if ($e.supportsSilent) { 'Підтримується' } else { 'Лише звичайний' }
+        $ui.InspectorSilent.Foreground = if ($e.supportsSilent) { $window.FindResource('SuccessBrush') } else { $window.FindResource('WarningBrush') }
+        $ui.InspectorArgs.Text = if ($e.silentArgs) { $e.silentArgs } else { '—' }
+        $ui.InspectorAdmin.Text = if ($e.requiresAdmin -eq $true) { 'Потрібні (Admin)' } elseif ($e.requiresAdmin -eq $false) { 'Не потрібні (User)' } else { 'Залежить від пакета' }
+        $ui.BtnInspectorInstall.Content = "Встановити $($e.name)"
     }
 
     $refreshCatalogGrid = {
@@ -304,15 +445,37 @@ function Start-SMSoftwareManagerUI {
             })
         }
         $ui.TxtCatalogCount.Text = "Показано: $($app.CatalogRows.Count)"
+        & $updateInspector
     }
 
     $populateCatalogFilters = {
         $ui.CmbCatalogCategory.Items.Clear()
         [void]$ui.CmbCatalogCategory.Items.Add('All')
-        foreach ($c in (Get-SMCatalogCategories -Catalog $app.Catalog)) {
+        $catsRaw = Get-SMCatalogCategories -Catalog $app.Catalog
+        $cats = @($catsRaw | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+        foreach ($c in $cats) {
             [void]$ui.CmbCatalogCategory.Items.Add($c)
         }
         $ui.CmbCatalogCategory.SelectedIndex = 0
+
+        # Populate tenonUI category pill toggles
+        $ui.CategoryPillsPanel.Children.Clear()
+        $pillCats = @('All') + @($cats | Select-Object -First 4)
+        $pillStyle = $window.FindResource('CategoryPill')
+        foreach ($pc in $pillCats) {
+            $rb = New-Object System.Windows.Controls.RadioButton
+            $rb.Content = if ($pc -eq 'All') { 'Усі' } else { $pc }
+            $rb.Tag = $pc
+            $rb.GroupName = 'CatalogCategoryPills'
+            $rb.Style = $pillStyle
+            if ($pc -eq 'All') { $rb.IsChecked = $true }
+            $rb.Add_Click({
+                param($s, $ev)
+                $tag = [string]$s.Tag
+                $ui.CmbCatalogCategory.SelectedItem = $tag
+            })
+            [void]$ui.CategoryPillsPanel.Children.Add($rb)
+        }
 
         if ($ui.CmbCatalogSource.Items.Count -eq 0) {
             foreach ($s in @('All', 'winget', 'direct', 'portable_zip', 'manual')) {
@@ -407,6 +570,7 @@ function Start-SMSoftwareManagerUI {
                 DisplayMessage = ($msg -join ' | ')
             })
         }
+        $ui.TxtLogCount.Text = "$($app.LogRows.Count) записів"
         & $refreshHomeLogs
     }
 
@@ -456,7 +620,13 @@ function Start-SMSoftwareManagerUI {
         if (@($app.Profiles).Count -gt 0 -and $null -eq $ui.LstProfiles.SelectedItem) {
             $ui.LstProfiles.SelectedIndex = 0
         }
+        $ui.HomeQueueProfileCombo.ItemsSource = $app.Profiles
+        if (@($app.Profiles).Count -gt 0 -and $null -eq $ui.HomeQueueProfileCombo.SelectedItem) {
+            $defProf = @($app.Profiles | Where-Object { $_.id -eq 'my-programs' } | Select-Object -First 1)
+            $ui.HomeQueueProfileCombo.SelectedItem = if ($defProf) { $defProf } else { $app.Profiles[0] }
+        }
         & $refreshHomeProfiles
+        & $refreshHomeQueue
         & $refreshProfileDetails
     }
 
@@ -558,6 +728,9 @@ function Start-SMSoftwareManagerUI {
     $ui.BtnThemeToggle.Add_Click({
         $next = if ($app.Settings.theme -eq 'Dark') { 'Light' } else { 'Dark' }
         & $applyTheme $next
+        & $refreshStatusBadges
+        & $refreshHomeQueue
+        & $updateInspector
         [void](Save-SMSettings -Settings $app.Settings -DataRoot $app.DataRoot)
     })
 
@@ -624,6 +797,7 @@ function Start-SMSoftwareManagerUI {
             & $refreshStatusBadges
             & $refreshInstalledGrid
             & $refreshCatalogGrid
+            & $refreshHomeQueue
             & $refreshProfileDetails
             & $refreshKpis
             $matched = @($app.InstalledApps | Where-Object { $_.MatchStatus -eq 'Matched' }).Count
@@ -673,6 +847,10 @@ function Start-SMSoftwareManagerUI {
             $app.UpdateItems = @($up.Items)
             $ui.KpiUpdatesCount.Text = [string]$up.AvailableCount
             $ui.KpiUpdatesInfo.Text = "Неможливо перевірити: $($up.UnknownCount)"
+            $ui.KpiUpdatesAvailable.Text = [string]$up.AvailableCount
+            $ui.KpiUpdatesUpToDate.Text = [string]$up.UpToDateCount
+            $ui.KpiUpdatesUnknown.Text = [string]$up.UnknownCount
+            $ui.KpiUpdatesCheckedAt.Text = $up.CheckedAt
             $ui.TxtUpdatesSummary.Text = "Перевірено: $($up.CheckedAt) | Доступно оновлень: $($up.AvailableCount) | Оновлено: $($up.UpToDateCount) | Перевірка недоступна: $($up.UnknownCount)"
             if ($up.AvailableCount -gt 0) {
                 $ui.TxtUpdatesBadgeNav.Text = [string]$up.AvailableCount
@@ -964,9 +1142,21 @@ function Start-SMSoftwareManagerUI {
         }
     }
 
-    # --- Прив'язка кнопок Home ---
+    # --- Прив'язка кнопок Header та Home ---
+    $ui.BtnHeaderRefresh.Add_Click({ & $startInstalledScan })
     $ui.BtnQuickScan.Add_Click({ & $startInstalledScan })
     $ui.BtnQuickCheckUpdates.Add_Click({ & $startUpdateCheck })
+    $ui.HomeQueueProfileCombo.Add_SelectionChanged({ & $refreshHomeQueue })
+    $ui.BtnHomeQueueCompare.Add_Click({ & $startInstalledScan })
+    $ui.BtnHomeQueueInstall.Add_Click({
+        $prof = $ui.HomeQueueProfileCombo.SelectedItem
+        if (-not $prof) { return }
+        $progs = @($prof.programIds | ForEach-Object { Get-SMCatalogEntryById -Catalog $app.Catalog -Id $_ } | Where-Object { $null -ne $_ })
+        & $openInstallPlanModal -Programs $progs -Mode $prof.defaultMode -SkipInstalled ([bool]$app.Settings.skipInstalledByDefault) -Title "Відновлення профілю: $($prof.name)" -ProfileId $prof.id -ProfileName $prof.name
+    })
+    $ui.BtnToggleDone.Add_Click({
+        $ui.PanelHomeDone.Visibility = if ($ui.PanelHomeDone.Visibility -eq 'Visible') { 'Collapsed' } else { 'Visible' }
+    })
     $ui.BtnQuickOpenCatalog.Add_Click({ $ui.NavCatalog.IsChecked = $true; & $switchView 'Catalog' })
     $ui.BtnQuickOpenDownloads.Add_Click({
         $dlDir = Expand-SMPath $app.Settings.downloadDirectory
@@ -1021,7 +1211,22 @@ function Start-SMSoftwareManagerUI {
 
     # --- Прив'язка Catalog ---
     $ui.TxtCatalogSearch.Add_TextChanged({ & $refreshCatalogGrid })
-    $ui.CmbCatalogCategory.Add_SelectionChanged({ & $refreshCatalogGrid })
+    $ui.CmbCatalogCategory.Add_SelectionChanged({
+        $curCat = if ($ui.CmbCatalogCategory.SelectedItem) { [string]$ui.CmbCatalogCategory.SelectedItem } else { 'All' }
+        foreach ($child in $ui.CategoryPillsPanel.Children) {
+            $child.IsChecked = ([string]$child.Tag -eq $curCat)
+        }
+        & $refreshCatalogGrid
+    })
+    $ui.GridCatalog.Add_SelectionChanged({ & $updateInspector })
+    $ui.BtnInspectorInstall.Add_Click({
+        $sel = $ui.GridCatalog.SelectedItem
+        if (-not $sel -and $app.CatalogRows.Count -gt 0) { $sel = $app.CatalogRows[0] }
+        if (-not $sel -or -not $sel.Entry) { return }
+        $mode = if ($ui.CmbCatalogInstallMode.SelectedItem) { [string]$ui.CmbCatalogInstallMode.SelectedItem.Content } else { 'Silent' }
+        $skip = ($ui.ChkCatalogSkipInstalled.IsChecked -eq $true)
+        & $openInstallPlanModal -Programs @($sel.Entry) -Mode $mode -SkipInstalled $skip -Title "Встановлення: $($sel.Entry.name)"
+    })
     $ui.CmbCatalogSource.Add_SelectionChanged({ & $refreshCatalogGrid })
     $ui.CmbCatalogInstaller.Add_SelectionChanged({ & $refreshCatalogGrid })
     $ui.ChkCatalogSilentOnly.Add_Click({ & $refreshCatalogGrid })
@@ -1293,6 +1498,7 @@ function Start-SMSoftwareManagerUI {
 
         [void](Save-SMSettings -Settings $app.Settings -DataRoot $app.DataRoot)
         & $applyTheme $theme
+        & $refreshStatusBadges
         & $showNotify 'Налаштування успішно збережено.' 'Success'
     })
 

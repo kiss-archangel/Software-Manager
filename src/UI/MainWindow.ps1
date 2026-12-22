@@ -101,7 +101,7 @@ function Start-SMSoftwareManagerUI {
         'ChkSettingPreferWinGet','ChkSettingSkipInstalled','ChkSettingVerifyAuth','ChkSettingVerifySha','TxtSettingTrustedDomains','BtnSaveSettings',
         'BtnInterfaceReset','BtnInterfaceSave','PanelEditMainTabs','PanelEditSettingsTabs',
         'BtnProfileNew','BtnProfileImport','BtnProfileExport','LstProfiles','TxtProfileDetailName','TxtProfileDetailDesc',
-        'BtnProfileEdit','BtnProfileDelete','BtnProfileRestoreWizard','BtnProfileInstallSelected','TxtProfileProgCount','GridProfilePrograms',
+        'BtnProfileEdit','BtnProfileDelete','BtnProfileAddProgram','BtnProfileRemovePrograms','BtnProfileRestoreWizard','BtnProfileInstallSelected','TxtProfileProgCount','GridProfilePrograms',
         'BtnBackupCreate','BtnBackupExport','BtnBackupImport','BtnBackupRestoreSelected','BtnBackupRefresh','GridBackups',
         'TxtGhOwner','TxtGhRepo','TxtGhBranch','TxtGhProfilesPath','TxtGhSettingsPath','BtnGhSaveConfig','BtnGhPullSettings','BtnGhPushSettings','TxtGhSettingsSyncStatus',
         'TxtGhTokenStatus','PwdGhToken','BtnGhSaveToken','BtnGhRemoveToken',
@@ -1832,6 +1832,100 @@ function Start-SMSoftwareManagerUI {
             [void](Remove-SMProfile -ProfileId $prof.id -BundledProfilesDir $app.BundledProfilesDir -DataRoot $app.DataRoot)
             & $refreshProfilesList
             & $showNotify "Профіль «$($prof.name)» видалено." 'Info'
+        }
+    })
+    $ui.BtnProfileAddProgram.Add_Click({
+        if (-not $app.SelectedProfile) {
+            & $showNotify 'Спершу оберіть профіль у списку зліва.' 'Warning'
+            return
+        }
+        $prof = $app.SelectedProfile
+        $existingIds = @($prof.programIds | ForEach-Object { ([string]$_).ToLowerInvariant() })
+        $available = @($app.Catalog | Where-Object { $existingIds -notcontains ([string]$_.id).ToLowerInvariant() } | Sort-Object name)
+        if ($available.Count -eq 0) {
+            & $showNotify 'Усі програми з каталогу вже додані до цього профілю.' 'Info'
+            return
+        }
+
+        $tbSearch = New-Object System.Windows.Controls.TextBox
+        $tbSearch.Style = $window.FindResource('InputBox')
+        $tbSearch.Margin = New-Object System.Windows.Thickness(0, 0, 0, 10)
+        $tbSearch.ToolTip = 'Пошук програми за назвою, категорією або WinGet ID'
+
+        $listPanel = New-Object System.Windows.Controls.StackPanel
+        $checks = @()
+        foreach ($c in $available) {
+            $cb = New-Object System.Windows.Controls.CheckBox
+            $cb.Content = "$($c.name) ($($c.category))$(if ($c.wingetId) { " — $($c.wingetId)" })"
+            $cb.Tag = @{ Id = $c.id; Blob = (Normalize-SMString "$($c.name) $($c.category) $($c.wingetId) $($c.publisher)") }
+            $cb.Margin = New-Object System.Windows.Thickness(0, 3, 0, 3)
+            $checks += $cb
+            [void]$listPanel.Children.Add($cb)
+        }
+
+        $tbSearch.Tag = $checks
+        $tbSearch.Add_TextChanged({
+            param($s, $ev)
+            $q = Normalize-SMString -Value $s.Text
+            foreach ($cb in @($s.Tag)) {
+                $match = [string]::IsNullOrEmpty($q) -or ([string]$cb.Tag.Blob).Contains($q)
+                $cb.Visibility = if ($match) { 'Visible' } else { 'Collapsed' }
+            }
+        })
+
+        & $showModal -Title "Додати програми у «$($prof.name)»" -Elements @(
+            (& $makeText 'Пошук програми:' 12 'TextSecondary' 'Normal' 3), $tbSearch,
+            (& $makeText 'Позначте програми, які потрібно додати до профілю:' 12 'TextSecondary' 'SemiBold' 4), $listPanel
+        ) -ConfirmText 'Додати вибрані' -Context @{ Profile = $prof; Checks = $checks } -OnConfirm {
+            param($Ctx)
+            $toAdd = @($Ctx.Checks | Where-Object { $_.IsChecked -eq $true } | ForEach-Object { [string]$_.Tag.Id })
+            if ($toAdd.Count -eq 0) {
+                & $showNotify 'Не позначено жодної програми для додавання.' 'Warning'
+                return 'KEEP_OPEN'
+            }
+            $targetProf = $Ctx.Profile
+            $targetId = $targetProf.id
+            $targetProf.programIds = @(@($targetProf.programIds) + $toAdd | Select-Object -Unique)
+            [void](Save-SMProfile -Profile $targetProf -DataRoot $app.DataRoot)
+            & $refreshProfilesList
+            $reSel = $app.Profiles | Where-Object { $_.id -eq $targetId } | Select-Object -First 1
+            if ($reSel) { $ui.LstProfiles.SelectedItem = $reSel }
+            & $refreshProfileDetails
+            & $showNotify "Додано програм у «$($targetProf.name)»: $($toAdd.Count)." 'Success'
+        }
+    })
+    $ui.BtnProfileRemovePrograms.Add_Click({
+        if (-not $app.SelectedProfile) {
+            & $showNotify 'Спершу оберіть профіль у списку зліва.' 'Warning'
+            return
+        }
+        $prof = $app.SelectedProfile
+        $checked = @($app.ProfileProgRows | Where-Object { $_.IsSelected })
+        if ($checked.Count -eq 0 -and $ui.GridProfilePrograms.SelectedItem) {
+            $checked = @($ui.GridProfilePrograms.SelectedItem)
+        }
+        if ($checked.Count -eq 0) {
+            & $showNotify 'Позначте галочками програми, які потрібно видалити з профілю.' 'Warning'
+            return
+        }
+        $elems = New-Object System.Collections.Generic.List[System.Windows.UIElement]
+        $elems.Add((& $makeText "Видалити ці програми ($($checked.Count)) із профілю «$($prof.name)»? (Самі програми на ПК не видаляються.)" 12.5 'TextSecondary' 'SemiBold' 8))
+        foreach ($r in $checked) {
+            $elems.Add((& $makeText "• $($r.Name)" 12.5 'TextPrimary' 'Normal' 3))
+        }
+        $remIds = @($checked | ForEach-Object { [string]$_.CatalogId })
+        & $showModal -Title 'Видалити програми з профілю' -Elements $elems.ToArray() -ConfirmText "Видалити ($($remIds.Count))" -Context @{ Profile = $prof; RemoveIds = $remIds } -OnConfirm {
+            param($Ctx)
+            $targetProf = $Ctx.Profile
+            $targetId = $targetProf.id
+            $rmLower = @($Ctx.RemoveIds | ForEach-Object { $_.ToLowerInvariant() })
+            $targetProf.programIds = @($targetProf.programIds | Where-Object { $rmLower -notcontains ([string]$_).ToLowerInvariant() })
+            [void](Save-SMProfile -Profile $targetProf -DataRoot $app.DataRoot)
+            & $refreshProfilesList
+            $reSel = $app.Profiles | Where-Object { $_.id -eq $targetId } | Select-Object -First 1
+            if ($reSel) { $ui.LstProfiles.SelectedItem = $reSel }
+            & $refreshProfileDetails
+            & $showNotify "Видалено програм із «$($targetProf.name)»: $($Ctx.RemoveIds.Count)." 'Info'
         }
     })
     $ui.BtnProfileImport.Add_Click({

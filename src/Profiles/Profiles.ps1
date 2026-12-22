@@ -1,4 +1,4 @@
-# Profiles\Profiles.ps1 — профілі програм, порівняння та відновлення після перевстановлення Windows
+﻿# Profiles\Profiles.ps1 — профілі програм, порівняння та відновлення після перевстановлення Windows
 
 function Test-SMProfileObject {
     param([Parameter(Mandatory = $true)]$Profile)

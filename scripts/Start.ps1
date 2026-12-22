@@ -1,4 +1,4 @@
-# scripts\Start.ps1 — запуск Software Manager локально або через GitHub (irm | iex)
+﻿# scripts\Start.ps1 — запуск Software Manager локально або через GitHub (irm | iex)
 # Команда запуску з GitHub:
 #   irm https://raw.githubusercontent.com/kiss-archangel/Software-Manager/main/scripts/Start.ps1 | iex
 #

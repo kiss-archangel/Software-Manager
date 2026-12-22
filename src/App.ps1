@@ -1,4 +1,4 @@
-# src\App.ps1 — головна точка входу WPF-застосунку Software Manager (PowerShell 5.1)
+﻿# src\App.ps1 — головна точка входу WPF-застосунку Software Manager (PowerShell 5.1)
 param(
     [string]$AppRoot = ''
 )

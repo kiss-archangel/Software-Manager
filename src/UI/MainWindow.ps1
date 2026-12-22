@@ -1,4 +1,4 @@
-﻿# UI\MainWindow.ps1 — контролер WPF-інтерфейсу Software Manager (Windows PowerShell 5.1)
+# UI\MainWindow.ps1 — контролер WPF-інтерфейсу Software Manager (Windows PowerShell 5.1)
 
 function Start-SMSoftwareManagerUI {
     param(
@@ -106,9 +106,14 @@ function Start-SMSoftwareManagerUI {
     $applyTheme = {
         param([string]$ThemeName)
         if ($ThemeName -notin @('Dark', 'Light')) { $ThemeName = 'Dark' }
-        $themeUri = New-Object System.Uri("${uiDirUri}Themes/${ThemeName}.xaml")
-        $newDict = New-Object System.Windows.ResourceDictionary
-        $newDict.Source = $themeUri
+        # Завантажуємо XAML через XamlReader (у PS 5.1 присвоєння $dict.Source записує ключ 'Source' у IDictionary замість CLR-властивості)
+        $themeFile = Join-Path $AppRoot "src\UI\Themes\${ThemeName}.xaml"
+        $tReader = [System.Xml.XmlReader]::Create($themeFile)
+        try {
+            $newDict = [System.Windows.Markup.XamlReader]::Load($tReader)
+        } finally {
+            $tReader.Close()
+        }
         $merged = $window.Resources.MergedDictionaries
         if ($merged.Count -gt 0) {
             $merged[0] = $newDict

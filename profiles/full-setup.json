@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "full-setup",
+  "name": "Full Setup",
+  "description": "Повний набір перевірених програм для комплексного відновлення робочої станції Windows.",
+  "createdAt": "2026-12-22T00:00:00Z",
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "defaultMode": "Silent",
+  "programIds": [
+    "7zip",
+    "everything",
+    "notepadplusplus",
+    "powertoys",
+    "windows-terminal",
+    "firefox",
+    "chrome",
+    "vlc",
+    "obs-studio",
+    "sumatrapdf",
+    "libreoffice",
+    "vscode",
+    "git",
+    "python3",
+    "nodejs-lts",
+    "postman",
+    "telegram",
+    "discord",
+    "bitwarden",
+    "steam",
+    "hwinfo",
+    "rufus"
+  ]
+}

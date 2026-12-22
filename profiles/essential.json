@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "essential",
+  "name": "Essential",
+  "description": "Базовий набір програм для щоденної роботи одразу після перевстановлення Windows.",
+  "createdAt": "2026-12-22T00:00:00Z",
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "defaultMode": "Silent",
+  "programIds": [
+    "7zip",
+    "everything",
+    "notepadplusplus",
+    "windows-terminal",
+    "firefox",
+    "vlc",
+    "sumatrapdf",
+    "bitwarden"
+  ]
+}

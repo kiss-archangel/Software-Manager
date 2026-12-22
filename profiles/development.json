@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "development",
+  "name": "Development",
+  "description": "Інструменти розробника: редактори коду, Git, термінал, середовища виконання та API-клієнт.",
+  "createdAt": "2026-12-22T00:00:00Z",
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "defaultMode": "Silent",
+  "programIds": [
+    "git",
+    "vscode",
+    "windows-terminal",
+    "notepadplusplus",
+    "python3",
+    "nodejs-lts",
+    "postman",
+    "docker-desktop",
+    "jetbrains-toolbox"
+  ]
+}

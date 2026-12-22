@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "work",
+  "name": "Work",
+  "description": "Програми для офісної роботи, комунікації, документів і продуктивності.",
+  "createdAt": "2026-12-22T00:00:00Z",
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "defaultMode": "Silent",
+  "programIds": [
+    "7zip",
+    "chrome",
+    "libreoffice",
+    "sumatrapdf",
+    "telegram",
+    "slack",
+    "powertoys",
+    "bitwarden"
+  ]
+}

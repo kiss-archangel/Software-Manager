@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "games",
+  "name": "Games",
+  "description": "Ігрові лаунчери, голосовий зв'язок та утиліти моніторингу продуктивності.",
+  "createdAt": "2026-12-22T00:00:00Z",
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "defaultMode": "Silent",
+  "programIds": [
+    "steam",
+    "epic-games",
+    "discord",
+    "obs-studio",
+    "hwinfo"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "my-programs",
+  "name": "My Programs",
+  "description": "Персональний профіль — редагуйте список програм під себе та синхронізуйте з GitHub.",
+  "createdAt": "2026-12-22T00:00:00Z",
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "defaultMode": "Silent",
+  "programIds": [
+    "7zip",
+    "everything",
+    "firefox",
+    "vscode",
+    "git",
+    "windows-terminal",
+    "telegram",
+    "discord",
+    "vlc",
+    "bitwarden",
+    "powertoys"
+  ]
+}

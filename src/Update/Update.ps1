@@ -1,4 +1,4 @@
-﻿# Update\Update.ps1 — перевірка й встановлення оновлень без фейкових статусів
+# Update\Update.ps1 — перевірка й встановлення оновлень без фейкових статусів
 
 function Get-SMGitHubLatestReleaseVersion {
     param(
@@ -373,15 +373,15 @@ function Invoke-SMWinGetUpdate {
         [string]$DataRoot = (Get-SMDataRoot)
     )
     if ([string]::IsNullOrWhiteSpace($AppName)) { $AppName = $WinGetId }
-    $modeArg = if ($Mode -eq 'Interactive') { '--interactive' } else { '--silent' }
-    $argsStr = "upgrade --id `"$WinGetId`" --exact $modeArg --accept-package-agreements --accept-source-agreements --disable-interactivity"
+    $modeArg = if ($Mode -eq 'Interactive') { '--interactive' } else { '--silent --disable-interactivity' }
+    $argsStr = "upgrade --id `"$WinGetId`" --exact $modeArg --accept-package-agreements --accept-source-agreements"
 
     $res = Invoke-SMWinGetCommand -Arguments $argsStr -TimeoutSeconds 900 -CancelState $CancelState
     $ok = ($res.Available -and -not $res.Cancelled -and -not $res.TimedOut -and $res.ExitCode -eq 0)
     $msg = if ($res.Cancelled) { 'Оновлення скасовано.' }
            elseif ($res.TimedOut) { 'Перевищено час очікування оновлення.' }
            elseif ($ok) { 'Оновлення успішно встановлено.' }
-           else { Get-SMExitCodeDescription -ExitCode $res.ExitCode -StdErr $res.StdErr }
+           else { Get-SMExitCodeDescription -ExitCode $res.ExitCode -StdErr $res.StdErr -StdOut $res.StdOut }
 
     [void](Write-SMLog -Operation 'Update' -AppName $AppName -Source "WinGet:$WinGetId" -Result $(if ($res.Cancelled) { 'Cancelled' } elseif ($ok) { 'Success' } else { 'Error' }) -ExitCode $res.ExitCode -ErrorMessage $(if ($ok) { '' } else { $msg }) -DataRoot $DataRoot)
 
@@ -392,4 +392,81 @@ function Invoke-SMWinGetUpdate {
         StdOut   = $res.StdOut
         StdErr   = $res.StdErr
     }
+}
+
+function Get-SMCatalogVersionCachePath {
+    param([string]$DataRoot = (Get-SMDataRoot))
+    $dir = Join-Path $DataRoot 'state'
+    if (-not (Test-Path -LiteralPath $dir)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+    return (Join-Path $dir 'catalog-versions.json')
+}
+
+function Load-SMCatalogVersionCache {
+    param([string]$DataRoot = (Get-SMDataRoot))
+    $path = Get-SMCatalogVersionCachePath -DataRoot $DataRoot
+    if (-not (Test-Path -LiteralPath $path)) { return @{} }
+    try {
+        $obj = Read-SMJsonFile -Path $path
+        $ht = @{}
+        foreach ($prop in $obj.PSObject.Properties) {
+            $ht[$prop.Name.ToLowerInvariant()] = [string]$prop.Value
+        }
+        return $ht
+    } catch {
+        return @{}
+    }
+}
+
+function Save-SMCatalogVersionCache {
+    param(
+        [Parameter(Mandatory = $true)][hashtable]$Versions,
+        [string]$DataRoot = (Get-SMDataRoot)
+    )
+    $path = Get-SMCatalogVersionCachePath -DataRoot $DataRoot
+    Write-SMJsonFile -Path $path -Data $Versions -Depth 4
+}
+
+function Get-SMWinGetPackageVersion {
+    param(
+        [Parameter(Mandatory = $true)][string]$WinGetId,
+        [hashtable]$CancelState = $null
+    )
+    $res = Invoke-SMWinGetCommand -Arguments "show --id `"$WinGetId`" --exact --accept-source-agreements --disable-interactivity" -TimeoutSeconds 25 -CancelState $CancelState
+    if (-not $res.Available -or $res.Cancelled -or $res.TimedOut -or $res.ExitCode -ne 0) {
+        return ''
+    }
+    if ($res.StdOut -match '(?m)^Version:\s*(.+)$') {
+        return $matches[1].Trim()
+    }
+    return ''
+}
+
+function Get-SMCatalogLatestVersions {
+    param(
+        [Parameter(Mandatory = $true)][object[]]$Catalog,
+        [string]$DataRoot = (Get-SMDataRoot),
+        [hashtable]$CancelState = $null
+    )
+    $versions = Load-SMCatalogVersionCache -DataRoot $DataRoot
+    $targets = @($Catalog | Where-Object { -not [string]::IsNullOrWhiteSpace($_.wingetId) })
+    $total = $targets.Count
+    $idx = 0
+    foreach ($entry in $targets) {
+        if ($CancelState -and $CancelState.CancelRequested) { break }
+        $idx++
+        if ($CancelState) {
+            $CancelState.Progress = ($idx * 100.0 / [Math]::Max(1, $total))
+            $CancelState.Message = "($idx/$total) $($entry.name)..."
+        }
+        $ver = Get-SMWinGetPackageVersion -WinGetId $entry.wingetId -CancelState $CancelState
+        if (-not [string]::IsNullOrWhiteSpace($ver)) {
+            $versions[$entry.id.ToLowerInvariant()] = $ver
+        }
+    }
+    if ($versions.Count -gt 0) {
+        Save-SMCatalogVersionCache -Versions $versions -DataRoot $DataRoot
+    }
+    return $versions
 }

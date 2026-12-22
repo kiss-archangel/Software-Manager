@@ -1,4 +1,4 @@
-﻿# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
+# tests\SoftwareManager.Tests.ps1 — модульні й інтеграційні тести (сумісні з Pester 3.4+)
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $here
@@ -171,6 +171,13 @@ Describe 'Install Plan & Safety' {
         $plan[1].Mode | Should Be 'Interactive'
     }
 
+    It 'Explains WinGet exit code -1978335107 (0x8A15007D) and falls back to StdOut' {
+        $m1 = Get-SMExitCodeDescription -ExitCode -1978335107
+        $m1 | Should Match '0x8A15007D'
+        $m2 = Get-SMExitCodeDescription -ExitCode 42 -StdErr '' -StdOut "Line 1`nReal winget error text"
+        $m2 | Should Match 'Real winget error text'
+    }
+
     It 'Blocks uninstallation without confirmation and blocks critical Windows components' {
         $critApp = [PSCustomObject]@{
             Name = 'Microsoft Windows Security Update (KB5001234)'
@@ -251,6 +258,40 @@ Describe 'Profiles, Recovery, Logging, DPAPI Token & Backups' {
         (Test-Path -LiteralPath $bak) | Should Be $true
         $rest = Restore-SMConfigBackup -BackupPath $bak -DataRoot $tmpRoot
         $rest.Settings.theme | Should Be 'Light'
+    }
+
+    It 'Normalizes navigation (rename, hide, reorder) while protecting Settings and Interface tabs' {
+        $customNav = @{
+            mainTabs = @(
+                @{ id = 'Catalog';  label = 'Мої програми'; visible = $true;  order = 0 },
+                @{ id = 'Settings'; label = 'Параметри';    visible = $false; order = 1 },
+                @{ id = 'Home';     label = 'Старт';        visible = $false; order = 2 }
+            )
+            settingsTabs = @(
+                @{ id = 'Interface'; label = 'Вигляд'; visible = $false; order = 0 },
+                @{ id = 'Logs';      label = 'Логи';   visible = $false; order = 1 }
+            )
+        }
+        $norm = Normalize-SMNavigation -Navigation $customNav
+        $norm.mainTabs[0].id | Should Be 'Catalog'
+        $norm.mainTabs[0].label | Should Be 'Мої програми'
+        $settingsTab = $norm.mainTabs | Where-Object { $_.id -eq 'Settings' } | Select-Object -First 1
+        $settingsTab.visible | Should Be $true
+        $settingsTab.label | Should Be 'Параметри'
+        $homeTab = $norm.mainTabs | Where-Object { $_.id -eq 'Home' } | Select-Object -First 1
+        $homeTab.visible | Should Be $false
+        $ifaceTab = $norm.settingsTabs | Where-Object { $_.id -eq 'Interface' } | Select-Object -First 1
+        $ifaceTab.visible | Should Be $true
+        $ifaceTab.label | Should Be 'Вигляд'
+        $logsTab = $norm.settingsTabs | Where-Object { $_.id -eq 'Logs' } | Select-Object -First 1
+        $logsTab.visible | Should Be $false
+    }
+
+    It 'Caches and loads catalog latest versions cleanly' {
+        Save-SMCatalogVersionCache -Versions @{ '7zip' = '24.09'; 'git' = '2.48.1' } -DataRoot $tmpRoot
+        $loaded = Load-SMCatalogVersionCache -DataRoot $tmpRoot
+        $loaded['7zip'] | Should Be '24.09'
+        $loaded['git'] | Should Be '2.48.1'
     }
 
     It 'Cleans up test directory' {

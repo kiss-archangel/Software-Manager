@@ -638,52 +638,52 @@
                     </Button>
                 </StackPanel>
 
-                <!-- Navigation Pills -->
-                <StackPanel>
-                    <RadioButton x:Name="NavHome" Style="{StaticResource NavButton}" GroupName="MainNav" IsChecked="True">
+                <!-- Navigation Pills (dynamically ordered, renamed, hidden/shown) -->
+                <StackPanel x:Name="NavPanel">
+                    <RadioButton x:Name="NavHome" Tag="Home" Style="{StaticResource NavButton}" GroupName="MainNav" IsChecked="True">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconHome}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0"/>
-                            <TextBlock Text="Home"/>
+                            <TextBlock x:Name="NavLabelHome" Text="Home"/>
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="NavCatalog" Style="{StaticResource NavButton}" GroupName="MainNav">
+                    <RadioButton x:Name="NavCatalog" Tag="Catalog" Style="{StaticResource NavButton}" GroupName="MainNav">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconCatalog}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0"/>
-                            <TextBlock Text="Catalog"/>
+                            <TextBlock x:Name="NavLabelCatalog" Text="Catalog"/>
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="NavInstalled" Style="{StaticResource NavButton}" GroupName="MainNav">
+                    <RadioButton x:Name="NavInstalled" Tag="Installed" Style="{StaticResource NavButton}" GroupName="MainNav">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconInstalled}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0"/>
-                            <TextBlock Text="Installed Apps"/>
+                            <TextBlock x:Name="NavLabelInstalled" Text="Installed Apps"/>
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="NavUpdates" Style="{StaticResource NavButton}" GroupName="MainNav">
+                    <RadioButton x:Name="NavUpdates" Tag="Updates" Style="{StaticResource NavButton}" GroupName="MainNav">
                         <Grid Width="178">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IconUpdates}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0"/>
-                                <TextBlock Text="Updates"/>
+                                <TextBlock x:Name="NavLabelUpdates" Text="Updates"/>
                             </StackPanel>
                             <Border x:Name="BadgeUpdatesNav" Background="{DynamicResource AccentBrush}" CornerRadius="9" Padding="6,1" HorizontalAlignment="Right" Visibility="Collapsed">
                                 <TextBlock x:Name="TxtUpdatesBadgeNav" Text="0" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
                             </Border>
                         </Grid>
                     </RadioButton>
-                    <RadioButton x:Name="NavDownloads" Style="{StaticResource NavButton}" GroupName="MainNav">
+                    <RadioButton x:Name="NavDownloads" Tag="Downloads" Style="{StaticResource NavButton}" GroupName="MainNav">
                         <Grid Width="178">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IconDownloads}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0"/>
-                                <TextBlock Text="Downloads"/>
+                                <TextBlock x:Name="NavLabelDownloads" Text="Downloads"/>
                             </StackPanel>
                             <Border x:Name="BadgeDownloadsNav" Background="{DynamicResource InfoBrush}" CornerRadius="9" Padding="6,1" HorizontalAlignment="Right" Visibility="Collapsed">
                                 <TextBlock x:Name="TxtDownloadsBadgeNav" Text="0" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
                             </Border>
                         </Grid>
                     </RadioButton>
-                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" GroupName="MainNav">
+                    <RadioButton x:Name="NavSettings" Tag="Settings" Style="{StaticResource NavButton}" GroupName="MainNav">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconSettings}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" Margin="0,0,10,0"/>
-                            <TextBlock Text="Settings &amp; Logs"/>
+                            <TextBlock x:Name="NavLabelSettings" Text="Settings &amp; Logs"/>
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
@@ -805,118 +805,19 @@
                                 </Grid>
                             </Border>
 
-                            <!-- Main 2-Column Workspace: Restore Task Queue (2*) + Safety Approval Card (1*) -->
-                            <Grid Margin="0,0,0,18">
+                            <!-- Main 2-Column Workspace: Safety & Actions + Recent Operations -->
+                            <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2*"/>
-                                    <ColumnDefinition Width="18"/>
                                     <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="18"/>
+                                    <ColumnDefinition Width="1.35*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <!-- LEFT: Restore Task Queue Card -->
-                                <Border Grid.Column="0" Style="{StaticResource FlushCard}">
-                                    <StackPanel>
-                                        <!-- Card Header -->
-                                        <Border Padding="18,13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-                                            <Grid>
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Path Data="{StaticResource IconChecklist}" Fill="{DynamicResource TextSecondary}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0"/>
-                                                    <TextBlock x:Name="TxtQueueTitle" Text="Черга відновлення: My Programs" FontSize="13.5" FontWeight="SemiBold"/>
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" Margin="0,0,4,0"/>
-                                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource BorderStrong}" Margin="0,0,8,0"/>
-                                                    <TextBlock x:Name="TxtQueueCounter" Text="Готово до порівняння" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-
-                                        <!-- Queue Pending / Ready Items -->
-                                        <ItemsControl x:Name="HomeQueueList">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border Padding="18,11" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <Ellipse Width="12" Height="12" Stroke="{Binding DotBrush}" StrokeThickness="1.5" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                                <StackPanel Orientation="Horizontal">
-                                                                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}"/>
-                                                                    <TextBlock Text="{Binding WinGetId}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" Margin="8,1,0,0"/>
-                                                                </StackPanel>
-                                                                <TextBlock Text="{Binding SubText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,1,0,0"/>
-                                                            </StackPanel>
-                                                            <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-
-                                        <!-- Collapsible Done / Already Installed Section -->
-                                        <Button x:Name="BtnToggleDone" Background="{DynamicResource BgCardSub}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="18,10">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                                                        <ContentPresenter/>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgCardHover}"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Button.Template>
-                                            <Grid>
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Path Data="{StaticResource IconCheckCircle}" Fill="{DynamicResource SuccessBrush}" Width="15" Height="15" Stretch="Uniform" Margin="0,0,8,0"/>
-                                                    <TextBlock x:Name="HomeDoneHeaderText" Text="0 done — пропущено як вже встановлені" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}"/>
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                    <TextBlock Text="Skipped" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource SuccessBrush}" Margin="0,0,6,0"/>
-                                                    <Path Data="{StaticResource IconChevronDown}" Fill="{DynamicResource TextMuted}" Width="13" Height="13" Stretch="Uniform"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Button>
-                                        <Border x:Name="PanelHomeDone" Background="{DynamicResource BgCardSub}" Padding="18,10" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Visibility="Collapsed">
-                                            <ItemsControl x:Name="HomeDoneList">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Grid Margin="0,3">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="• " Foreground="{DynamicResource TextMuted}" FontSize="11.5"/>
-                                                                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextSecondary}" FontSize="11.5"/>
-                                                                <TextBlock Text="{Binding WinGetId}" Foreground="{DynamicResource TextMuted}" FontFamily="Consolas" FontSize="10.5" Margin="6,1,0,0"/>
-                                                            </StackPanel>
-                                                            <TextBlock Text="{Binding Version}" Foreground="{DynamicResource TextSecondary}" FontFamily="Consolas" FontSize="11" HorizontalAlignment="Right"/>
-                                                        </Grid>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </Border>
-
-                                        <!-- Queue Footer Actions -->
-                                        <Border Padding="18,12">
-                                            <Grid>
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <ComboBox x:Name="HomeQueueProfileCombo" Width="170" DisplayMemberPath="name" Margin="0,0,8,0"/>
-                                                    <Button x:Name="BtnHomeQueueCompare" Content="Порівняти з ПК" Style="{StaticResource BtnSecondary}"/>
-                                                </StackPanel>
-                                                <Button x:Name="BtnHomeQueueInstall" Content="Встановити відсутні" Style="{StaticResource BtnPrimary}" HorizontalAlignment="Right"/>
-                                            </Grid>
-                                        </Border>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- RIGHT: Safety / Approval Card (tenonUI style) -->
-                                <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                                <!-- LEFT: Safety / Quick Actions Card -->
+                                <Border Grid.Column="0" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,12">
-                                            <TextBlock Text="Безпека та дії" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Безпека та дії" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                             <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="10" Padding="9,3" HorizontalAlignment="Right">
                                                 <TextBlock Text="Approval required" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}"/>
                                             </Border>
@@ -935,8 +836,8 @@
                                                     <TextBlock Text="SHA-256 + Sign" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Right"/>
                                                 </Grid>
                                                 <Grid>
-                                                    <TextBlock Text="Черга" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
-                                                    <TextBlock Text="Resume enabled" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="Синхронізація" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
+                                                    <TextBlock Text="GitHub Sync" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right"/>
                                                 </Grid>
                                             </StackPanel>
                                         </Border>
@@ -945,12 +846,12 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <Button x:Name="BtnQuickScan" Content="Сканувати ПК" Style="{StaticResource BtnPrimary}"/>
                                             <Button x:Name="BtnQuickCheckUpdates" Grid.Column="2" Content="Оновлення" Style="{StaticResource BtnSecondary}"/>
                                         </Grid>
-                                        <Grid>
+                                        <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="8"/>
@@ -959,56 +860,12 @@
                                             <Button x:Name="BtnQuickOpenCatalog" Content="Каталог" Style="{StaticResource BtnSecondary}"/>
                                             <Button x:Name="BtnQuickOpenDownloads" Grid.Column="2" Content="Завантаження" Style="{StaticResource BtnSecondary}"/>
                                         </Grid>
-                                        <Button x:Name="BtnQuickRestore" Content="Майстер відновлення" Style="{StaticResource BtnContrast}" Margin="0,8,0,0"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-
-                            <!-- Secondary Row: Profiles Grid + Recent Logs -->
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.35*"/>
-                                    <ColumnDefinition Width="18"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-
-                                <Border Grid.Column="0" Style="{StaticResource FlushCard}">
-                                    <StackPanel>
-                                        <Border Padding="18,12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-                                            <Grid>
-                                                <TextBlock Text="Профілі відновлення" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                <Button x:Name="BtnHomeManageProfiles" Content="Керувати" Style="{StaticResource BtnSecondary}" Padding="12,4" FontSize="11.5" HorizontalAlignment="Right"/>
-                                            </Grid>
-                                        </Border>
-                                        <ItemsControl x:Name="HomeProfilesList">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border Padding="18,11" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <StackPanel VerticalAlignment="Center">
-                                                                <StackPanel Orientation="Horizontal">
-                                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource TextPrimary}"/>
-                                                                    <TextBlock Text="{Binding FileLabel}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="8,1,0,0"/>
-                                                                </StackPanel>
-                                                                <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
-                                                            </StackPanel>
-                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                                                                <TextBlock Text="{Binding ShortCount}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                                                <Button Content="Відновити" Tag="{Binding Id}" Style="{StaticResource BtnPrimary}" Padding="12,5" FontSize="11"/>
-                                                            </StackPanel>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                        <Button x:Name="BtnQuickRestore" Content="Налаштування та профілі" Style="{StaticResource BtnContrast}"/>
                                     </StackPanel>
                                 </Border>
 
-                                <Border Grid.Column="2" Style="{StaticResource FlushCard}">
+                                <!-- RIGHT: Recent Operations Card -->
+                                <Border Grid.Column="2" Style="{StaticResource FlushCard}" VerticalAlignment="Top">
                                     <StackPanel>
                                         <Border Padding="18,12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
                                             <Grid>
@@ -1035,7 +892,7 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <TextBlock x:Name="TxtHomeNoLogs" Text="Операцій ще не зафіксовано." FontSize="12" Foreground="{DynamicResource TextMuted}" Visibility="Collapsed" Margin="18,14"/>
+                                        <TextBlock x:Name="TxtHomeNoLogs" Text="Операцій ще не зафіксовано." FontSize="12" Foreground="{DynamicResource TextMuted}" Visibility="Collapsed" Margin="18,16"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
@@ -1089,8 +946,9 @@
                                     </WrapPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                         <TextBlock x:Name="TxtCatalogCount" Text="0 програм" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                        <Button x:Name="BtnCatalogSelectAll" Content="Усі" Style="{StaticResource BtnSecondary}" Padding="10,4" FontSize="11" Margin="0,0,5,0"/>
-                                        <Button x:Name="BtnCatalogClearSel" Content="Скинути" Style="{StaticResource BtnSecondary}" Padding="10,4" FontSize="11"/>
+                                        <Button x:Name="BtnCatalogCheckVersions" Content="Перевірити версії" Style="{StaticResource BtnSecondary}" Padding="11,4" FontSize="11" Margin="0,0,6,0"/>
+                                        <Button x:Name="BtnCatalogSelectAll" Content="Вибрати всі" Style="{StaticResource BtnSecondary}" Padding="11,4" FontSize="11" Margin="0,0,6,0"/>
+                                        <Button x:Name="BtnCatalogClearSel" Content="Зняти всі" Style="{StaticResource BtnSecondary}" Padding="11,4" FontSize="11"/>
                                     </StackPanel>
                                 </Grid>
                             </Grid>
@@ -1099,21 +957,49 @@
                         <!-- 2-Column Catalog Table + Package Inspector -->
                         <Grid Grid.Row="1">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2.15*"/>
+                                <ColumnDefinition Width="2.25*"/>
                                 <ColumnDefinition Width="18"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
                             <Border Grid.Column="0" Style="{StaticResource FlushCard}">
                                 <DataGrid x:Name="GridCatalog" IsReadOnly="False">
+                                    <DataGrid.RowStyle>
+                                        <Style TargetType="DataGridRow">
+                                            <Setter Property="Background" Value="{DynamicResource BgCard}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding RowState}" Value="Installed">
+                                                    <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding RowState}" Value="UpdateAvailable">
+                                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                </DataTrigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource BgCardHover}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                    <Setter Property="BorderThickness" Value="0,1,0,1"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGrid.RowStyle>
                                     <DataGrid.Columns>
-                                        <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40"/>
-                                        <DataGridTextColumn Header="Програма" Binding="{Binding Name}" IsReadOnly="True" Width="185"/>
-                                        <DataGridTextColumn Header="Категорія" Binding="{Binding Category}" IsReadOnly="True" Width="105"/>
-                                        <DataGridTextColumn Header="Джерело" Binding="{Binding SourceBadge}" IsReadOnly="True" Width="175"/>
-                                        <DataGridTextColumn Header="Тип" Binding="{Binding InstallerType}" IsReadOnly="True" Width="62"/>
-                                        <DataGridTextColumn Header="Тихий" Binding="{Binding SilentText}" IsReadOnly="True" Width="56"/>
-                                        <DataGridTextColumn Header="Статус" Binding="{Binding InstalledStatus}" IsReadOnly="True" Width="*"/>
+                                        <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="38"/>
+                                        <DataGridTextColumn Header="Програма" Binding="{Binding Name}" IsReadOnly="True" Width="170"/>
+                                        <DataGridTextColumn Header="Категорія" Binding="{Binding Category}" IsReadOnly="True" Width="98"/>
+                                        <DataGridTextColumn Header="Встановлена" Binding="{Binding InstalledVersion}" IsReadOnly="True" Width="96"/>
+                                        <DataGridTextColumn Header="Доступна" Binding="{Binding LatestVersion}" IsReadOnly="True" Width="96"/>
+                                        <DataGridTextColumn Header="Тип" Binding="{Binding InstallerType}" IsReadOnly="True" Width="54"/>
+                                        <DataGridTemplateColumn Header="Статус" IsReadOnly="True" Width="*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding BadgeBg}" CornerRadius="10" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding InstalledStatus}" Foreground="{Binding BadgeFg}" FontSize="11" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </Border>
@@ -1135,6 +1021,14 @@
 
                                     <Border Background="{DynamicResource BgCardSub}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,0,14">
                                         <StackPanel>
+                                            <Grid Margin="0,0,0,7">
+                                                <TextBlock Text="Встановлена версія" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
+                                                <TextBlock x:Name="InspectorInstalledVer" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                            <Grid Margin="0,0,0,7">
+                                                <TextBlock Text="Остання доступна" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
+                                                <TextBlock x:Name="InspectorLatestVer" Text="—" FontSize="11" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right"/>
+                                            </Grid>
                                             <Grid Margin="0,0,0,7">
                                                 <TextBlock Text="WinGet ID" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
                                                 <TextBlock x:Name="InspectorWinGetId" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right"/>
@@ -1425,10 +1319,10 @@
                         </Border>
                     </Grid>
 
-                    <!-- 6. SETTINGS (Pill Tabs: General, Profiles, Backups, GitHub DPAPI, Log Viewer) -->
+                    <!-- 6. SETTINGS (Pill Tabs: General, Interface, Profiles, Backups, GitHub DPAPI, Log Viewer) -->
                     <TabControl x:Name="TabSettings" Visibility="Collapsed">
                         <!-- Tab 1: General -->
-                        <TabItem Header="Загальні">
+                        <TabItem x:Name="TabItemGeneral" Tag="General" Header="Загальні">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -1505,8 +1399,57 @@
                             </ScrollViewer>
                         </TabItem>
 
-                        <!-- Tab 2: Profiles & Recovery -->
-                        <TabItem Header="Профілі">
+                        <!-- Tab 2: Interface Customization (Hide/Show, Rename, Reorder Tabs & Sub-tabs) -->
+                        <TabItem x:Name="TabItemInterface" Tag="Interface" Header="Інтерфейс">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,14">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Налаштування вкладок та підвкладок" FontSize="14.5" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Приховуйте, перейменовуйте та змінюйте порядок пунктів меню. «Settings» та «Інтерфейс» залишаються видимими для безпеки." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button x:Name="BtnInterfaceReset" Content="Скинути" Style="{StaticResource BtnSecondary}" Margin="0,0,8,0"/>
+                                            <Button x:Name="BtnInterfaceSave" Content="Застосувати та зберегти" Style="{StaticResource BtnPrimary}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="18"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Top" Text="Головні вкладки (бічна панель)" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <StackPanel x:Name="PanelEditMainTabs"/>
+                                            </ScrollViewer>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Top" Text="Підвкладки налаштувань" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <StackPanel x:Name="PanelEditSettingsTabs"/>
+                                            </ScrollViewer>
+                                        </DockPanel>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Tab 3: Profiles & Recovery -->
+                        <TabItem x:Name="TabItemProfiles" Tag="Profiles" Header="Профілі">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="340"/>
@@ -1595,8 +1538,8 @@
                             </Grid>
                         </TabItem>
 
-                        <!-- Tab 3: Backups -->
-                        <TabItem Header="Резервні копії">
+                        <!-- Tab 4: Backups -->
+                        <TabItem x:Name="TabItemBackups" Tag="Backups" Header="Резервні копії">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -1624,8 +1567,8 @@
                             </Grid>
                         </TabItem>
 
-                        <!-- Tab 4: GitHub Sync (DPAPI) -->
-                        <TabItem Header="GitHub Sync">
+                        <!-- Tab 5: GitHub Sync (DPAPI) -->
+                        <TabItem x:Name="TabItemGitHub" Tag="GitHub" Header="GitHub Sync">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,16">
@@ -1637,9 +1580,9 @@
 
                                         <Border Grid.Column="0" Style="{StaticResource CardBorder}">
                                             <StackPanel>
-                                                <TextBlock Text="Репозиторій профілів" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                                <TextBlock Text="Автооновлення самого Software Manager вимкнено навмисно. GitHub використовується для синхронізації JSON-профілів." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                                                <UniformGrid Columns="2" Margin="0,0,0,10">
+                                                <TextBlock Text="Репозиторій та синхронізація між ПК" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                                <TextBlock Text="Автооновлення самого Software Manager вимкнено навмисно. GitHub використовується для синхронізації налаштувань та JSON-профілів між ПК." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                                <UniformGrid Columns="2" Margin="0,0,0,8">
                                                     <StackPanel Margin="0,0,8,8">
                                                         <TextBlock Text="Owner" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,4"/>
                                                         <TextBox x:Name="TxtGhOwner" Style="{StaticResource InputBox}" FontFamily="Consolas"/>
@@ -1648,16 +1591,25 @@
                                                         <TextBlock Text="Repository" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,4"/>
                                                         <TextBox x:Name="TxtGhRepo" Style="{StaticResource InputBox}" FontFamily="Consolas"/>
                                                     </StackPanel>
-                                                    <StackPanel Margin="0,0,8,0">
+                                                    <StackPanel Margin="0,0,8,8">
                                                         <TextBlock Text="Branch" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,4"/>
                                                         <TextBox x:Name="TxtGhBranch" Style="{StaticResource InputBox}" FontFamily="Consolas"/>
                                                     </StackPanel>
-                                                    <StackPanel>
+                                                    <StackPanel Margin="0,0,0,8">
                                                         <TextBlock Text="Profiles Path" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,4"/>
                                                         <TextBox x:Name="TxtGhProfilesPath" Style="{StaticResource InputBox}" FontFamily="Consolas"/>
                                                     </StackPanel>
                                                 </UniformGrid>
-                                                <Button x:Name="BtnGhSaveConfig" Content="Зберегти параметри" Style="{StaticResource BtnPrimary}" HorizontalAlignment="Left"/>
+                                                <StackPanel Margin="0,0,0,10">
+                                                    <TextBlock Text="Settings Sync Path (без секретів)" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,4"/>
+                                                    <TextBox x:Name="TxtGhSettingsPath" Style="{StaticResource InputBox}" FontFamily="Consolas"/>
+                                                </StackPanel>
+                                                <WrapPanel>
+                                                    <Button x:Name="BtnGhSaveConfig" Content="Зберегти параметри" Style="{StaticResource BtnPrimary}" Margin="0,0,8,6"/>
+                                                    <Button x:Name="BtnGhPullSettings" Content="Завантажити налаштування" Style="{StaticResource BtnSecondary}" Margin="0,0,8,6"/>
+                                                    <Button x:Name="BtnGhPushSettings" Content="Надіслати налаштування" Style="{StaticResource BtnContrast}" Margin="0,0,0,6"/>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="TxtGhSettingsSyncStatus" Text="Синхронізація налаштувань ще не виконувалась." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                             </StackPanel>
                                         </Border>
 
@@ -1698,8 +1650,8 @@
                             </ScrollViewer>
                         </TabItem>
 
-                        <!-- Tab 5: Operation Log Viewer (operations.jsonl) -->
-                        <TabItem Header="Журнал">
+                        <!-- Tab 6: Operation Log Viewer (operations.jsonl) -->
+                        <TabItem x:Name="TabItemLogs" Tag="Logs" Header="Журнал">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>

@@ -49,8 +49,27 @@
     "repo": "Software-Manager",
     "branch": "main",
     "profilesPath": "profiles",
+    "settingsSyncPath": "config/user-settings.sync.json",
     "useAuthenticatedRequests": false,
     "credentialTarget": "SoftwareManager:GitHubToken"
+  },
+  "navigation": {
+    "mainTabs": [
+      { "id": "Home",      "label": "Home",            "visible": true, "order": 0 },
+      { "id": "Catalog",   "label": "Catalog",         "visible": true, "order": 1 },
+      { "id": "Installed", "label": "Installed Apps",  "visible": true, "order": 2 },
+      { "id": "Updates",   "label": "Updates",         "visible": true, "order": 3 },
+      { "id": "Downloads", "label": "Downloads",       "visible": true, "order": 4 },
+      { "id": "Settings",  "label": "Settings & Logs", "visible": true, "order": 5 }
+    ],
+    "settingsTabs": [
+      { "id": "General",   "label": "Загальні",        "visible": true, "order": 0 },
+      { "id": "Interface", "label": "Інтерфейс",       "visible": true, "order": 1 },
+      { "id": "Profiles",  "label": "Профілі",         "visible": true, "order": 2 },
+      { "id": "Backups",   "label": "Резервні копії",  "visible": true, "order": 3 },
+      { "id": "GitHub",    "label": "GitHub Sync",     "visible": true, "order": 4 },
+      { "id": "Logs",      "label": "Журнал",          "visible": true, "order": 5 }
+    ]
   },
   "lastSelectedProfile": "essential"
 }

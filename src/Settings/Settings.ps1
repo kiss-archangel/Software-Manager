@@ -1,4 +1,4 @@
-﻿# Settings\Settings.ps1 — налаштування, резервні копії, DPAPI/Credential Manager і GitHub-синхронізація
+# Settings\Settings.ps1 — налаштування, резервні копії, DPAPI/Credential Manager і GitHub-синхронізація
 
 function Get-SMUserSettingsPath {
     param([string]$DataRoot = (Get-SMDataRoot))
@@ -43,6 +43,118 @@ function Merge-SMObjects {
     return $merged
 }
 
+function Remove-SMSecretsFromSettings {
+    param([hashtable]$Settings)
+    $copy = Merge-SMObjects -Base $Settings -Override @{}
+    if ($copy.ContainsKey('githubToken')) { $copy.Remove('githubToken') }
+    if ($copy.ContainsKey('github') -and ($copy['github'] -is [hashtable]) -and $copy['github'].ContainsKey('token')) {
+        $copy['github'].Remove('token')
+    }
+    return $copy
+}
+
+function Get-SMDefaultNavigation {
+    return @{
+        mainTabs = @(
+            @{ id = 'Home';      label = 'Home';            visible = $true; order = 0 },
+            @{ id = 'Catalog';   label = 'Catalog';         visible = $true; order = 1 },
+            @{ id = 'Installed'; label = 'Installed Apps';  visible = $true; order = 2 },
+            @{ id = 'Updates';   label = 'Updates';         visible = $true; order = 3 },
+            @{ id = 'Downloads'; label = 'Downloads';       visible = $true; order = 4 },
+            @{ id = 'Settings';  label = 'Settings & Logs'; visible = $true; order = 5 }
+        )
+        settingsTabs = @(
+            @{ id = 'General';   label = 'Загальні';       visible = $true; order = 0 },
+            @{ id = 'Interface'; label = 'Інтерфейс';      visible = $true; order = 1 },
+            @{ id = 'Profiles';  label = 'Профілі';        visible = $true; order = 2 },
+            @{ id = 'Backups';   label = 'Резервні копії'; visible = $true; order = 3 },
+            @{ id = 'GitHub';    label = 'GitHub Sync';    visible = $true; order = 4 },
+            @{ id = 'Logs';      label = 'Журнал';         visible = $true; order = 5 }
+        )
+    }
+}
+
+function Normalize-SMNavigationList {
+    param(
+        $RawItems,
+        [Parameter(Mandatory = $true)][object[]]$Defaults,
+        [string[]]$AlwaysVisibleIds = @()
+    )
+    $byId = @{}
+    $idx = 0
+    foreach ($item in @($RawItems)) {
+        if ($null -eq $item) { continue }
+        $id = ''
+        $label = ''
+        $vis = $true
+        $ord = $idx
+        if ($item -is [hashtable]) {
+            if ($item.ContainsKey('id')) { $id = [string]$item['id'] }
+            if ($item.ContainsKey('label')) { $label = [string]$item['label'] }
+            if ($item.ContainsKey('visible') -and $null -ne $item['visible']) { $vis = [bool]$item['visible'] }
+            if ($item.ContainsKey('order') -and $null -ne $item['order']) { $ord = [int]$item['order'] }
+        } else {
+            if ($item.PSObject.Properties['id']) { $id = [string]$item.id }
+            if ($item.PSObject.Properties['label']) { $label = [string]$item.label }
+            if ($item.PSObject.Properties['visible'] -and $null -ne $item.visible) { $vis = [bool]$item.visible }
+            if ($item.PSObject.Properties['order'] -and $null -ne $item.order) { $ord = [int]$item.order }
+        }
+        if (-not [string]::IsNullOrWhiteSpace($id)) {
+            $byId[$id] = @{ id = $id; label = $label.Trim(); visible = $vis; order = $ord }
+        }
+        $idx++
+    }
+
+    $result = New-Object System.Collections.Generic.List[object]
+    foreach ($def in $Defaults) {
+        $did = [string]$def['id']
+        if ($byId.ContainsKey($did)) {
+            $u = $byId[$did]
+            $lbl = if (-not [string]::IsNullOrWhiteSpace($u['label'])) { $u['label'] } else { [string]$def['label'] }
+            $vis = if ($AlwaysVisibleIds -contains $did) { $true } else { [bool]$u['visible'] }
+            $result.Add([PSCustomObject]@{
+                id      = $did
+                label   = $lbl
+                visible = $vis
+                order   = [int]$u['order']
+            })
+        } else {
+            $result.Add([PSCustomObject]@{
+                id      = $did
+                label   = [string]$def['label']
+                visible = $true
+                order   = [int]$def['order'] + 100
+            })
+        }
+    }
+
+    $sorted = @($result | Sort-Object order, id)
+    for ($i = 0; $i -lt $sorted.Count; $i++) {
+        $sorted[$i].order = $i
+    }
+    return ,$sorted
+}
+
+function Normalize-SMNavigation {
+    param($Navigation)
+    $defs = Get-SMDefaultNavigation
+    $rawMain = @()
+    $rawSub = @()
+    if ($null -ne $Navigation) {
+        if ($Navigation -is [hashtable]) {
+            if ($Navigation.ContainsKey('mainTabs')) { $rawMain = $Navigation['mainTabs'] }
+            if ($Navigation.ContainsKey('settingsTabs')) { $rawSub = $Navigation['settingsTabs'] }
+        } else {
+            if ($Navigation.PSObject.Properties['mainTabs']) { $rawMain = $Navigation.mainTabs }
+            if ($Navigation.PSObject.Properties['settingsTabs']) { $rawSub = $Navigation.settingsTabs }
+        }
+    }
+    return @{
+        mainTabs     = (Normalize-SMNavigationList -RawItems $rawMain -Defaults $defs.mainTabs -AlwaysVisibleIds @('Settings'))
+        settingsTabs = (Normalize-SMNavigationList -RawItems $rawSub -Defaults $defs.settingsTabs -AlwaysVisibleIds @('Interface'))
+    }
+}
+
 function Load-SMSettings {
     param(
         [Parameter(Mandatory = $true)][string]$DefaultSettingsPath,
@@ -50,22 +162,18 @@ function Load-SMSettings {
     )
     $defaults = ConvertTo-SMHashtable -Object (Read-SMJsonFile -Path $DefaultSettingsPath)
     $userPath = Get-SMUserSettingsPath -DataRoot $DataRoot
+    $merged = $defaults
     if (Test-Path -LiteralPath $userPath) {
         try {
             $userObj = Read-SMJsonFile -Path $userPath
-            $userHt = ConvertTo-SMHashtable -Object $userObj
-            # Захист: ніколи не зберігаємо токен у settings.json
-            if ($userHt.ContainsKey('githubToken')) { $userHt.Remove('githubToken') }
-            if ($userHt.ContainsKey('github') -and ($userHt['github'] -is [hashtable])) {
-                if ($userHt['github'].ContainsKey('token')) { $userHt['github'].Remove('token') }
-            }
+            $userHt = Remove-SMSecretsFromSettings -Settings (ConvertTo-SMHashtable -Object $userObj)
             $merged = Merge-SMObjects -Base $defaults -Override $userHt
-            return $merged
         } catch {
-            return $defaults
+            $merged = $defaults
         }
     }
-    return $defaults
+    $merged['navigation'] = Normalize-SMNavigation -Navigation $merged['navigation']
+    return $merged
 }
 
 function Save-SMSettings {
@@ -73,16 +181,12 @@ function Save-SMSettings {
         [Parameter(Mandatory = $true)]$Settings,
         [string]$DataRoot = (Get-SMDataRoot)
     )
-    $ht = ConvertTo-SMHashtable -Object $Settings
-    # Гарантуємо відсутність секретів у JSON-конфігурації
-    if ($ht.ContainsKey('githubToken')) { $ht.Remove('githubToken') }
-    if ($ht.ContainsKey('github') -and ($ht['github'] -is [hashtable]) -and $ht['github'].ContainsKey('token')) {
-        $ht['github'].Remove('token')
-    }
+    $ht = Remove-SMSecretsFromSettings -Settings (ConvertTo-SMHashtable -Object $Settings)
     if ($ht.theme -notin @('Dark', 'Light')) { $ht.theme = 'Dark' }
     if ($ht.defaultInstallMode -notin @('Silent', 'Interactive')) { $ht.defaultInstallMode = 'Silent' }
     if ([int]$ht.maxConcurrentDownloads -lt 1) { $ht.maxConcurrentDownloads = 1 }
     if ([int]$ht.maxConcurrentDownloads -gt 5) { $ht.maxConcurrentDownloads = 5 }
+    $ht['navigation'] = Normalize-SMNavigation -Navigation $ht['navigation']
 
     $userPath = Get-SMUserSettingsPath -DataRoot $DataRoot
     Write-SMJsonFile -Path $userPath -Data $ht -Depth 12
@@ -399,4 +503,84 @@ function Push-SMGitHubProfile {
     $body = $payload | ConvertTo-Json -Depth 4
     $putResp = Invoke-SMGitHubRequest -Url $apiUrl -Method 'PUT' -Body $body -Token $Token
     return ($putResp.Content | ConvertFrom-Json)
+}
+
+function Push-SMGitHubSettings {
+    param(
+        [Parameter(Mandatory = $true)][string]$Owner,
+        [Parameter(Mandatory = $true)][string]$Repo,
+        [Parameter(Mandatory = $true)]$Settings,
+        [Parameter(Mandatory = $true)][string]$Token,
+        [string]$FilePath = 'config/user-settings.sync.json',
+        [string]$Branch = 'main',
+        [string]$CommitMessage = ''
+    )
+    if ([string]::IsNullOrWhiteSpace($Token)) {
+        throw 'Для надсилання налаштувань у GitHub потрібен збережений GitHub-токен (PAT).'
+    }
+    $cleanPath = $FilePath.Trim('/')
+    $apiUrl = "https://api.github.com/repos/$Owner/$Repo/contents/$cleanPath"
+    $existingSha = ''
+    try {
+        $getResp = Invoke-SMGitHubRequest -Url "${apiUrl}?ref=$Branch" -Token $Token
+        $existing = $getResp.Content | ConvertFrom-Json
+        $existingSha = [string]$existing.sha
+    } catch { }
+
+    $safeSettings = Remove-SMSecretsFromSettings -Settings (ConvertTo-SMHashtable -Object $Settings)
+    $safeSettings['navigation'] = Normalize-SMNavigation -Navigation $safeSettings['navigation']
+    $safeSettings['syncedAt'] = (Get-Date).ToString('o')
+    $safeSettings['syncedFromHost'] = $env:COMPUTERNAME
+
+    $json = $safeSettings | ConvertTo-Json -Depth 12
+    $contentBase64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($json))
+    if ([string]::IsNullOrWhiteSpace($CommitMessage)) {
+        $CommitMessage = "Sync Software Manager settings from $($env:COMPUTERNAME)"
+    }
+    $payload = @{
+        message = $CommitMessage
+        content = $contentBase64
+        branch  = $Branch
+    }
+    if (-not [string]::IsNullOrEmpty($existingSha)) {
+        $payload['sha'] = $existingSha
+    }
+    $body = $payload | ConvertTo-Json -Depth 4
+    $putResp = Invoke-SMGitHubRequest -Url $apiUrl -Method 'PUT' -Body $body -Token $Token
+    return ($putResp.Content | ConvertFrom-Json)
+}
+
+function Pull-SMGitHubSettings {
+    param(
+        [Parameter(Mandatory = $true)][string]$Owner,
+        [Parameter(Mandatory = $true)][string]$Repo,
+        [Parameter(Mandatory = $true)][string]$DefaultSettingsPath,
+        [string]$FilePath = 'config/user-settings.sync.json',
+        [string]$Branch = 'main',
+        [string]$Token = '',
+        [string]$DataRoot = (Get-SMDataRoot)
+    )
+    $cleanPath = $FilePath.Trim('/')
+    $remoteObj = $null
+    if (-not [string]::IsNullOrWhiteSpace($Token)) {
+        $apiUrl = "https://api.github.com/repos/$Owner/$Repo/contents/${cleanPath}?ref=$Branch"
+        $resp = Invoke-SMGitHubRequest -Url $apiUrl -Token $Token
+        $meta = $resp.Content | ConvertFrom-Json
+        $rawBytes = [Convert]::FromBase64String(([string]$meta.content) -replace '\s', '')
+        $text = [System.Text.Encoding]::UTF8.GetString($rawBytes)
+        $remoteObj = $text | ConvertFrom-Json
+    } else {
+        $rawUrl = "https://raw.githubusercontent.com/$Owner/$Repo/$Branch/$cleanPath"
+        $resp = Invoke-SMGitHubRequest -Url $rawUrl
+        $remoteObj = $resp.Content | ConvertFrom-Json
+    }
+    if ($null -eq $remoteObj) {
+        throw 'Віддалений файл налаштувань порожній.'
+    }
+    $defaults = ConvertTo-SMHashtable -Object (Read-SMJsonFile -Path $DefaultSettingsPath)
+    $remoteHt = Remove-SMSecretsFromSettings -Settings (ConvertTo-SMHashtable -Object $remoteObj)
+    $merged = Merge-SMObjects -Base $defaults -Override $remoteHt
+    $merged['navigation'] = Normalize-SMNavigation -Navigation $merged['navigation']
+    [void](Save-SMSettings -Settings $merged -DataRoot $DataRoot)
+    return $merged
 }

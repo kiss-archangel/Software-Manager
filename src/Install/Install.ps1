@@ -3,25 +3,40 @@
 function Get-SMExitCodeDescription {
     param(
         [int]$ExitCode,
-        [string]$StdErr = ''
+        [string]$StdErr = '',
+        [string]$StdOut = ''
     )
     switch ($ExitCode) {
-        0          { return 'Успішно завершено.' }
-        1602       { return 'Встановлення скасовано користувачем (1602).' }
-        1603       { return 'Критична помилка інсталятора MSI (1603). Перевірте права адміністратора або закрийте програму.' }
-        1618       { return 'Інший інсталятор уже виконується (1618). Зачекайте і повторіть спробу.' }
-        1619       { return 'Пакет інсталяції не вдалося відкрити (1619).' }
-        1638       { return 'Інша версія цієї програми вже встановлена (1638).' }
-        1641       { return 'Успішно. Інсталятор ініціював перезавантаження (1641).' }
-        3010       { return 'Успішно. Для завершення потрібне перезавантаження Windows (3010).' }
-        -999       { return 'Операцію скасовано користувачем.' }
-        -998       { return 'Перевищено час очікування процесу.' }
+        0           { return 'Успішно завершено.' }
+        1602        { return 'Встановлення скасовано користувачем (1602).' }
+        1603        { return 'Критична помилка інсталятора MSI (1603). Перевірте права адміністратора або закрийте програму.' }
+        1618        { return 'Інший інсталятор уже виконується (1618). Зачекайте і повторіть спробу.' }
+        1619        { return 'Пакет інсталяції не вдалося відкрити (1619).' }
+        1638        { return 'Інша версія цієї програми вже встановлена (1638).' }
+        1641        { return 'Успішно. Інсталятор ініціював перезавантаження (1641).' }
+        3010        { return 'Успішно. Для завершення потрібне перезавантаження Windows (3010).' }
+        -999        { return 'Операцію скасовано користувачем.' }
+        -998        { return 'Перевищено час очікування процесу.' }
+        -1978335216 { return 'Помилка виконання команди WinGet або невірні аргументи (0x8A150010).' }
+        -1978335212 { return 'Пакет не знайдено у джерелах WinGet (0x8A150014).' }
         -1978335189 { return 'Оновлення не знайдено або вже встановлено актуальну версію (WinGet).' }
         -1978335188 { return 'Немає новішої версії пакета (WinGet).' }
-        -1978335212 { return 'Пакет не знайдено у джерелах WinGet.' }
+        -1978335184 { return 'Знайдено кілька пакетів — уточніть WinGet ID (0x8A150030).' }
+        -1978335152 { return 'Не знайдено сумісного інсталятора для цієї системи/архітектури (0x8A150050).' }
+        -1978335107 { return 'WinGet забороняє дію для user-scope / portable пакета в режимі Адміністратора (0x8A15007D). Перезапустіть Software Manager у звичайному PowerShell без прав адміністратора.' }
         default {
-            $detail = if (-not [string]::IsNullOrWhiteSpace($StdErr)) { " Деталі: $($StdErr.Trim())" } else { '' }
-            return "Процес завершився з кодом $ExitCode.$detail"
+            $hex = '0x{0:X8}' -f ($ExitCode -band 0xFFFFFFFF)
+            $raw = if (-not [string]::IsNullOrWhiteSpace($StdErr)) { $StdErr } else { $StdOut }
+            $detail = ''
+            if (-not [string]::IsNullOrWhiteSpace($raw)) {
+                $cleanLines = @($raw -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notmatch '^[\\|/\-]+$' })
+                if ($cleanLines.Count -gt 0) {
+                    $tail = ($cleanLines | Select-Object -Last 2) -join ' '
+                    if ($tail.Length -gt 240) { $tail = $tail.Substring(0, 240) + '...' }
+                    $detail = " Деталі: $tail"
+                }
+            }
+            return "Процес завершився з кодом $ExitCode ($hex).$detail"
         }
     }
 }
@@ -218,13 +233,13 @@ function Invoke-SMAppInstall {
 
     # 2. WinGet встановлення
     if ($PreferWinGet -and -not [string]::IsNullOrWhiteSpace($Program.wingetId) -and $wingetAvailable) {
-        $modeArg = if ($effectiveMode -eq 'Silent') { '--silent' } else { '--interactive' }
-        $wgArgs = "install --id `"$($Program.wingetId)`" --exact $modeArg --accept-package-agreements --accept-source-agreements --disable-interactivity"
+        $modeArg = if ($effectiveMode -eq 'Silent') { '--silent --disable-interactivity' } else { '--interactive' }
+        $wgArgs = "install --id `"$($Program.wingetId)`" --exact $modeArg --accept-package-agreements --accept-source-agreements"
         $res = Invoke-SMWinGetCommand -Arguments $wgArgs -TimeoutSeconds 900 -CancelState $CancelState
         $ok = ($res.Available -and -not $res.Cancelled -and -not $res.TimedOut -and ($res.ExitCode -eq 0 -or $res.ExitCode -eq 3010 -or $res.ExitCode -eq 1641))
         $msg = if ($res.Cancelled) { 'Встановлення скасовано.' }
                elseif ($res.TimedOut) { 'Перевищено час очікування встановлення.' }
-               else { Get-SMExitCodeDescription -ExitCode $res.ExitCode -StdErr $res.StdErr }
+               else { Get-SMExitCodeDescription -ExitCode $res.ExitCode -StdErr $res.StdErr -StdOut $res.StdOut }
         $logStatus = if ($res.Cancelled) { 'Cancelled' } elseif ($ok) { 'Success' } else { 'Error' }
         [void](Write-SMLog -Operation 'Install' -AppName $Program.name -Source "WinGet:$($Program.wingetId)" -Result $logStatus -ExitCode $res.ExitCode -ErrorMessage $(if ($ok) { '' } else { $msg }) -Details "Режим: $effectiveMode" -DataRoot $DataRoot)
         return [PSCustomObject]@{
@@ -394,10 +409,10 @@ function Invoke-SMAppUninstall {
 
     # 3. WinGet uninstall
     if (-not [string]::IsNullOrWhiteSpace($InstalledApp.WinGetId) -and (Test-SMWinGetAvailable)) {
-        $modeArg = if ($UseQuiet) { '--silent' } else { '--interactive' }
-        $res = Invoke-SMWinGetCommand -Arguments "uninstall --id `"$($InstalledApp.WinGetId)`" --exact $modeArg --accept-source-agreements --disable-interactivity" -TimeoutSeconds 600 -CancelState $CancelState
+        $modeArg = if ($UseQuiet) { '--silent --disable-interactivity' } else { '--interactive' }
+        $res = Invoke-SMWinGetCommand -Arguments "uninstall --id `"$($InstalledApp.WinGetId)`" --exact $modeArg --accept-source-agreements" -TimeoutSeconds 600 -CancelState $CancelState
         $ok = ($res.Available -and -not $res.Cancelled -and -not $res.TimedOut -and $res.ExitCode -eq 0)
-        $msg = Get-SMExitCodeDescription -ExitCode $res.ExitCode -StdErr $res.StdErr
+        $msg = Get-SMExitCodeDescription -ExitCode $res.ExitCode -StdErr $res.StdErr -StdOut $res.StdOut
         [void](Write-SMLog -Operation 'Uninstall' -AppName $InstalledApp.Name -Source "WinGet:$($InstalledApp.WinGetId)" -Result $(if ($ok) { 'Success' } else { 'Error' }) -ExitCode $res.ExitCode -ErrorMessage $(if ($ok) { '' } else { $msg }) -DataRoot $DataRoot)
         if ($ok -or $res.Cancelled) {
             return [PSCustomObject]@{ Success = $ok; ExitCode = $res.ExitCode; Message = $msg }
